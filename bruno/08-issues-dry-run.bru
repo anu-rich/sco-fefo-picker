@@ -1,0 +1,27 @@
+meta {
+  name: SCO issue sync, dry run
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/fefo/api/v1/expiry-risk/issues?dryRun=true
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("SCO issue sync, dry run", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().opened + res.getBody().updated + res.getBody().closed).to.equal(0);
+  });
+}
+
+docs {
+  The start hook already raised one SCO issue per lot at risk, so nothing changes.
+}

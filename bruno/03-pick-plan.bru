@@ -1,0 +1,44 @@
+meta {
+  name: Pick plan - 50 cookie baskets and 300 cookies
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/fefo/api/v1/pick-plans
+  body: json
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+body:json {
+  {
+    "lines": [
+      {
+        "productId": "PROD001",
+        "quantity": 50
+      },
+      {
+        "productId": "PART003",
+        "quantity": 300
+      }
+    ],
+    "reference": "store order 1001"
+  }
+}
+
+tests {
+  test("Pick plan: 50 cookie baskets and 300 cookies", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("complete");
+    expect(res.getBody().lines[0].kind).to.equal("kit");
+  });
+}
+
+docs {
+  The basket is exploded into its five parts through the BOM; both lines draw from one pool.
+}

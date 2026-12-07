@@ -1,0 +1,27 @@
+meta {
+  name: Next lot with a 7-day rule on Dec 20
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/items/PART003/next-lot?asOf=2026-12-20&minShelfLifeDays=7
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Next lot with a 7-day rule on Dec 20", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().asOf).to.equal("2026-12-20");
+  });
+}
+
+docs {
+  asOf and minShelfLifeDays change this one answer only; the application's as-of setting stays.
+}

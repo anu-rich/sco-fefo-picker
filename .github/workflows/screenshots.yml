@@ -1,0 +1,43 @@
+name: screenshots
+
+# Manual: install as the README says, then take the screenshots used in docs/ with headless Chromium.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install, exactly as the README says
+        run: bash .github/scripts/readme-steps.sh install
+
+      - name: Headless Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pw"
+          "$RUNNER_TEMP/pw/bin/pip" install -q playwright==1.49.1
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/pw-install.log"; exit 1; }
+
+      - name: Screenshots
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          "$RUNNER_TEMP/pw/bin/python" .github/scripts/screenshots.py http://localhost:52773 superuser SYS "$RUNNER_TEMP/shots"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ github.run_number }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 7

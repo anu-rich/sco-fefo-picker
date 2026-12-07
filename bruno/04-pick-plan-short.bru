@@ -1,0 +1,40 @@
+meta {
+  name: Pick plan refused when stock is short
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/fefo/api/v1/pick-plans
+  body: json
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+body:json {
+  {
+    "lines": [
+      {
+        "productId": "PART004",
+        "quantity": 1000
+      }
+    ],
+    "allowPartial": false
+  }
+}
+
+tests {
+  test("Pick plan refused when stock is short", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().error.code).to.equal("insufficient_stock");
+    expect(res.getBody().error.plan.totals.shortUnits).to.equal(767);
+  });
+}
+
+docs {
+  With allowPartial false a short plan is refused; error.plan shows what is possible.
+}

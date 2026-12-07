@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b5cad">
+  <title>FEFO Picker: pick</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <h1>Pick</h1>
+      <span class="chip" id="asof">as of ...</span>
+      <nav aria-label="Pages">
+        <a href="index.html">Home</a>
+        <a href="picker.html" aria-current="page">Picker</a>
+        <a href="risk.html">Expiry at risk</a>
+      </nav>
+    </div>
+  </header>
+  <main class="narrow">
+    <form id="form" class="stack card" autocomplete="off">
+      <div>
+        <label for="product">Product</label>
+        <div class="inline">
+          <input id="product" name="product" list="products" placeholder="PART003 or butter cookies" required autofocus enterkeyhint="next">
+          <button type="button" id="scan" class="secondary" hidden>Scan</button>
+        </div>
+        <datalist id="products"></datalist>
+        <div class="hint">Type the product id or part of its name, or scan its label. A gift basket gives the parts to build it.</div>
+      </div>
+      <div>
+        <label for="quantity">Quantity</label>
+        <input id="quantity" name="quantity" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="300" required enterkeyhint="go">
+      </div>
+      <button type="submit" id="go">Get the lots to take</button>
+    </form>
+    <video id="camera" playsinline muted hidden style="width:100%;border-radius:12px;margin-bottom:1rem"></video>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div id="choices" hidden></div>
+    <section id="result" aria-live="polite"></section>
+  </main>
+  <script src="app.js"></script>
+  <script src="picker.js"></script>
+</body>
+</html>

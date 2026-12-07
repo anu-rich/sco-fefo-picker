@@ -1,0 +1,27 @@
+{
+  "name": "FEFOLotsTooSoonToShip",
+  "label": "Lots too close to expiry to ship",
+  "description": "In-stock lots that expire 1 to 21 days after the as-of date, too soon to ship to stores.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "watchingThreshold": 20,
+  "warningThreshold": 40,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "FEFOLotExpiry",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": [
+      "[ExpiryStatus].[H1].[Status].&[TooSoonToShip]"
+    ],
+    "kpiDimensions": [
+      {
+        "name": "product",
+        "label": "Product",
+        "cubeDimension": "[Product].[H1].[ProductId]"
+      }
+    ]
+  }
+}

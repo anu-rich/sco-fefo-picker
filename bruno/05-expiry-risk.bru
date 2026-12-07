@@ -1,0 +1,28 @@
+meta {
+  name: Lots at expiry risk, most urgent first
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/expiry-risk?limit=10
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Lots at expiry risk, most urgent first", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().summary.lotsAtRisk).to.equal(97);
+    expect(res.getBody().page.nextOffset).to.equal(10);
+  });
+}
+
+docs {
+  FEFO simulation of the basket demand plan exploded through the BOM. See the Link header for the next page.
+}

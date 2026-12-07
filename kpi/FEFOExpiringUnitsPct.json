@@ -1,0 +1,28 @@
+{
+  "name": "FEFOExpiringUnitsPct",
+  "label": "Units expiring within 21 days, share of stock",
+  "description": "Share of the units in stock that expire 1 to 21 days after the as-of date, too soon to ship to stores.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "watchingThreshold": 20,
+  "warningThreshold": 40,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "FEFOLotExpiry",
+    "kpiMeasure": "Quantity",
+    "valueType": "percentage",
+    "kpiConditions": [
+      "[ExpiryStatus].[H1].[Status].&[TooSoonToShip]"
+    ],
+    "baseConditions": [],
+    "kpiDimensions": [
+      {
+        "name": "product",
+        "label": "Product",
+        "cubeDimension": "[Product].[H1].[ProductId]"
+      }
+    ]
+  }
+}

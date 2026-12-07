@@ -1,0 +1,84 @@
+// Expiry-at-risk page: GET /expiry-risk and /expiry-risk/products, what-if parameters, issue sync.
+'use strict';
+
+(() => {
+  const { api, num, pct, day, html, $, showError } = FEFO;
+  let nextOffset = null;
+
+  function query(extra) {
+    const p = new URLSearchParams();
+    if ($('minDays').value !== '21') p.set('minShelfLifeDays', $('minDays').value);
+    if ($('factor').value !== '1') p.set('demandFactor', $('factor').value);
+    for (const [k, v] of Object.entries(extra || {})) if (v !== '' && v !== null && v !== undefined) p.set(k, v);
+    const s = p.toString();
+    return s ? '?' + s : '';
+  }
+
+  function row(l) {
+    const issue = l.issueUid
+      ? '<a href="/api/SC/scdata/v1/issues/' + encodeURIComponent(l.issueUid) + '">' + html(l.issueUid) + '</a>' : '';
+    return '<tr><td><span class="sev sev' + l.severity + '">' + l.severity + '</span></td>' +
+      '<td class="mono">' + html(l.lot) + '</td><td>' + html(l.name) + '</td>' +
+      '<td class="num">' + num(l.atRisk) + '</td><td class="nowrap">' + html(day(l.expirationDate)) + '</td>' +
+      '<td class="nowrap">' + html(day(l.lastPickDate)) + '</td><td>' + html(l.suggestedAction.replace(/^Lot \S+ [^:]+: /, '')) + '</td>' +
+      '<td class="mono">' + issue + '</td></tr>';
+  }
+
+  async function loadLots(append) {
+    const page = await api('expiry-risk' + query({ reason: $('reason').value, limit: 50, offset: append ? nextOffset : 0 }));
+    const s = page.summary;
+    $('s-units').textContent = pct(s.unitsAtRiskPercent);
+    $('s-units-note').textContent = num(s.unitsAtRisk) + ' of ' + num(s.unitsInStock) + ' units, ' + s.lotsAtRisk + ' lots';
+    $('s-expired').textContent = num(s.byReason.expired.units);
+    $('s-soon').textContent = num(s.byReason.tooSoonToShip.units);
+    $('s-later').textContent = num(s.byReason.notUsedInTime.units);
+    $('s-short').textContent = num(s.shortageUnits);
+    $('s-short-note').textContent = 'of ' + num(s.demandUnits) + ' units the plan needs until ' + day(page.horizon.to);
+    const rows = page.items.map(row).join('');
+    $('lots').innerHTML = append ? $('lots').innerHTML + rows : (rows || '<tr><td colspan="8">No lot at risk.</td></tr>');
+    nextOffset = page.page.nextOffset;
+    $('more').hidden = nextOffset === null;
+    $('count').textContent = 'Showing ' + Math.min(page.page.offset + page.page.limit, page.page.total) + ' of ' + page.page.total + ' lots.';
+  }
+
+  async function loadProducts() {
+    const page = await api('expiry-risk/products' + query({ limit: 500 }));
+    $('products').innerHTML = page.items.map((p) => '<tr><td>' + html(p.name) + '</td>' +
+      '<td class="num">' + num(p.demand) + '</td><td class="num">' + num(p.used) + '</td>' +
+      '<td class="num">' + num(p.shortage) + '</td><td class="nowrap">' + html(day(p.firstShortageDate)) + '</td>' +
+      '<td class="num">' + num(p.atRisk) + '</td>' +
+      '<td class="num">' + num(p.pickableUnitsNow) + (p.belowLowerThreshold ? ' <span class="sev sev1" title="below the lower inventory threshold">low</span>' : '') + '</td>' +
+      '<td class="num">' + num(p.lowerThreshold) + '</td></tr>').join('');
+  }
+
+  async function refresh() {
+    $('error').hidden = true;
+    try {
+      await Promise.all([loadLots(false), loadProducts()]);
+    } catch (e) {
+      showError('error', e);
+    }
+  }
+
+  $('whatif').addEventListener('submit', (event) => { event.preventDefault(); refresh(); });
+  $('more').addEventListener('click', () => loadLots(true).catch((e) => showError('error', e)));
+  $('sync').addEventListener('click', async () => {
+    const button = $('sync');
+    button.disabled = true;
+    try {
+      const r = await api('expiry-risk/issues', { method: 'POST' });
+      const box = $('sync-result');
+      box.textContent = 'SCO issues for ' + r.lotsAtRisk + ' lots at risk: ' + r.opened + ' opened, ' + r.updated + ' updated, ' +
+        r.unchanged + ' unchanged, ' + r.closed + ' closed.';
+      box.hidden = false;
+      await loadLots(false);
+    } catch (e) {
+      showError('error', e);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  FEFO.asOfChip();
+  refresh();
+})();

@@ -1,0 +1,21 @@
+{
+  "name": "FEFOUnitsAtRisk",
+  "label": "Units that will not be used before they expire",
+  "description": "Units in stock the demand plan will not use before expiry: expired, too soon to ship, or left after the last pick day.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "watchingThreshold": 1000,
+  "warningThreshold": 10000,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "FEFOLotRisk",
+    "kpiMeasure": "AtRisk",
+    "valueType": "raw",
+    "kpiDimensions": [
+      {"name": "product", "label": "Product", "cubeDimension": "[Product].[H1].[ProductId]"},
+      {"name": "reason", "label": "Reason", "cubeDimension": "[Reason].[H1].[Reason]"}
+    ]
+  }
+}

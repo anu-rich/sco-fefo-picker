@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FEFO Picker: API console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <h1>API console</h1>
+      <span class="chip" id="asof">as of ...</span>
+      <nav aria-label="Pages">
+        <a href="index.html">Home</a>
+        <a href="picker.html">Picker</a>
+        <a href="risk.html">Expiry at risk</a>
+        <a href="api.html" aria-current="page">API console</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <p class="lead">Every operation of <code id="base">/fefo/api/v1</code>, read from the
+      <a href="../api/v1/openapi.json">OpenAPI contract</a> the API is generated from and checked against.
+      Open one, fill in the parameters and send it; the answer and the matching curl command appear below it.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div id="ops">Loading the contract...</div>
+  </main>
+  <script src="app.js"></script>
+  <script src="api.js"></script>
+</body>
+</html>

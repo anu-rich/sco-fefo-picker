@@ -1,0 +1,788 @@
+/// The contract of the FEFO Picker REST API (OpenAPI 2.0), written first; the API is generated from it.
+/// <p>Compiling this class makes IRIS generate the dispatch class <class>FEFO.API.disp</class> (routes and
+/// parameter passing) and keeps <class>FEFO.API.impl</class> (the implementation, one class method per
+/// operationId) in step with it. <code>info.x-ISC_DispatchParent</code> makes the generated dispatch class
+/// extend <class>FEFO.API.DispatchBase</class>, which checks every request against this same document before
+/// it reaches the implementation (see <class>FEFO.API.Contract</class>).</p>
+/// <p>The web application /fefo forwards /api/v1 to the dispatch class (<class>FEFO.API.Dispatch</class>),
+/// and <code>GET /fefo/api/v1/openapi.json</code> serves this document.</p>
+Class FEFO.API.spec Extends %REST.Spec [ DependsOn = FEFO.API.DispatchBase, ProcedureBlock ]
+{
+
+XData OpenAPI [ MimeType = application/json ]
+{
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "FEFO Picker API",
+    "version": "1.0.0",
+    "description": "First-expired-first-out picking for InterSystems Supply Chain Orchestrator. Reads SCO's inventory data (SC_Data.ProductInventory, DemandPlan, BOM, InventoryThreshold, Product) and answers three questions: which lot to pick next, how to split a quantity across lots, and which lots will not be used before they expire.\n\nRules. Days left = calendar days from the as-of date to the date of the expiration timestamp. A lot can be picked when it has available stock (quantity minus quantityReserved) and more days left than the minimum shelf life, 21 days by default (the contest's 'too soon to ship within the next 3 weeks'); expired lots (0 days left or fewer) never. FEFO order = expiration timestamp, then lot id; lots without an expiration date come last. Every endpoint uses the application's as-of date (2026-12-11 by default) unless asOf is given, so answers do not change from one day to the next.\n\nErrors always have the shape {\"error\":{\"status\":400,\"code\":\"invalid_parameter\",\"message\":\"...\",\"details\":[...]}}. Lists are paginated with limit and offset and return a page object (and a Link header with rel=next).",
+    "license": {"name": "MIT"},
+    "x-ISC_DispatchParent": "FEFO.API.DispatchBase"
+  },
+  "basePath": "/fefo/api/v1",
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": {
+    "basic": {"type": "basic", "description": "An IRIS user; the demo instance uses the Community Edition default superuser / SYS."}
+  },
+  "security": [{"basic": []}],
+  "tags": [
+    {"name": "Picking", "description": "Next lot and pick plans"},
+    {"name": "Expiry risk", "description": "FEFO simulation of the demand plan and the SCO issues raised from it"},
+    {"name": "Inventory", "description": "Items, lots and the expiry summary"},
+    {"name": "Application", "description": "Health, as-of date, dataset, contract"}
+  ],
+  "paths": {
+    "/items": {
+      "get": {
+        "tags": ["Inventory"],
+        "operationId": "listItems",
+        "summary": "Items with their stock by expiry status and the next lot to pick",
+        "description": "Parts carry lots; kits (gift baskets) are built from parts by the BOM and report how many could be built from pickable stock.",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot can be picked only with more days left than this"},
+          {"name": "site", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only this site (SCO location id); default every site"},
+          {"name": "q", "in": "query", "type": "string", "maxLength": 100, "description": "Search in product id and name (case-insensitive)"},
+          {"name": "kind", "in": "query", "type": "string", "enum": ["all", "part", "kit"], "default": "all", "description": "part = has lots; kit = built from parts"},
+          {"name": "limit", "in": "query", "type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+          {"name": "offset", "in": "query", "type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        ],
+        "responses": {
+          "200": {"description": "A page of items", "schema": {"$ref": "#/definitions/ItemPage"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/items/{id}": {
+      "get": {
+        "tags": ["Inventory"],
+        "operationId": "getItem",
+        "summary": "One item: stock by expiry status, next lot, BOM components and inventory thresholds",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "type": "string", "minLength": 1, "maxLength": 50, "description": "Product id, e.g. PART003 (case-insensitive)"},
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot can be picked only with more days left than this"},
+          {"name": "site", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only this site (SCO location id); default every site"}
+        ],
+        "responses": {
+          "200": {"description": "The item", "schema": {"$ref": "#/definitions/Item"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "404": {"$ref": "#/responses/NotFound"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/items/{id}/lots": {
+      "get": {
+        "tags": ["Inventory"],
+        "operationId": "listItemLots",
+        "summary": "The lots of an item in FEFO order, each with whether it can be picked and why not",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "type": "string", "minLength": 1, "maxLength": 50, "description": "Product id, e.g. PART003 (case-insensitive)"},
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot can be picked only with more days left than this"},
+          {"name": "site", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only this site (SCO location id); default every site"},
+          {"name": "pickable", "in": "query", "type": "string", "enum": ["all", "yes", "no"], "default": "all", "description": "Only lots that can (yes) or cannot (no) be picked"},
+          {"name": "limit", "in": "query", "type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+          {"name": "offset", "in": "query", "type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        ],
+        "responses": {
+          "200": {"description": "A page of lots", "schema": {"$ref": "#/definitions/LotPage"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "404": {"$ref": "#/responses/NotFound"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/items/{id}/next-lot": {
+      "get": {
+        "tags": ["Picking"],
+        "operationId": "getNextLot",
+        "summary": "The in-stock lot to pick next: earliest expiry first, never expired or too close to expiry to ship",
+        "description": "404 with code item_not_found for an unknown item, no_eligible_lot when no lot can be picked (the details say why: expired, too soon to ship, no stock, or a kit that has no lots of its own).",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "type": "string", "minLength": 1, "maxLength": 50, "description": "Product id, e.g. PART003 (case-insensitive)"},
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot can be picked only with more days left than this"},
+          {"name": "site", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only this site (SCO location id); default every site"}
+        ],
+        "responses": {
+          "200": {"description": "The lot to pick", "schema": {"$ref": "#/definitions/NextLot"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "404": {"$ref": "#/responses/NotFound"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/pick-plans": {
+      "post": {
+        "tags": ["Picking"],
+        "operationId": "createPickPlan",
+        "summary": "Split requested quantities across lots in FEFO order",
+        "description": "Lines are allocated in order from one shared pool, so two lines never get the same units. A kit line (gift basket) is exploded into its parts through the BOM. When stock is short the plan says so per line and per component (status partial or unfilled, shortages); with allowPartial false a short plan is refused with 409 insufficient_stock and the plan that would have been possible. The plan is computed, not stored: nothing is reserved and SCO's data does not change.",
+        "parameters": [
+          {"name": "body", "in": "body", "required": true, "schema": {"$ref": "#/definitions/PickPlanRequest"}}
+        ],
+        "responses": {
+          "200": {"description": "The plan", "schema": {"$ref": "#/definitions/PickPlan"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "409": {"description": "allowPartial is false and the stock cannot cover every line; error.plan holds the possible plan", "schema": {"$ref": "#/definitions/Error"}},
+          "415": {"$ref": "#/responses/UnsupportedMediaType"},
+          "422": {"description": "A line names a product that does not exist", "schema": {"$ref": "#/definitions/Error"}},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/expiry-risk": {
+      "get": {
+        "tags": ["Expiry risk"],
+        "operationId": "getExpiryRisk",
+        "summary": "Lots that will not be used before they expire, from a FEFO simulation of the demand plan",
+        "description": "The basket demand plan (SC_Data.DemandPlan) is spread evenly over each period, exploded through the BOM into parts and consumed day by day, FEFO, from the lots that can be picked on that day. A lot is at risk when it is expired (reason expired), already too close to expiry to ship (tooSoonToShip), or will still hold stock on its last pick day, its expiration date minus minShelfLifeDays + 1 (notUsedInTime). Each lot comes with a severity (1 act today, 2 this week, 3 plan ahead), a suggested action and the SCO issue raised for it. Sorted by severity, then last pick date, then units at risk.",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot can be picked only with more days left than this"},
+          {"name": "site", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only this site (SCO location id); default every site"},
+          {"name": "demandFactor", "in": "query", "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "What-if: multiply every demand plan quantity (rounded) by this factor"},
+          {"name": "productId", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only lots of this part"},
+          {"name": "reason", "in": "query", "type": "string", "enum": ["expired", "tooSoonToShip", "notUsedInTime"], "description": "Only lots at risk for this reason"},
+          {"name": "limit", "in": "query", "type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+          {"name": "offset", "in": "query", "type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        ],
+        "responses": {
+          "200": {"description": "Summary and a page of lots at risk", "schema": {"$ref": "#/definitions/ExpiryRisk"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/expiry-risk/products": {
+      "get": {
+        "tags": ["Expiry risk"],
+        "operationId": "getExpiryRiskByProduct",
+        "summary": "The same simulation per part: demand, units used, shortage and its first day, units at risk, thresholds",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot can be picked only with more days left than this"},
+          {"name": "site", "in": "query", "type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$", "description": "Only this site (SCO location id); default every site"},
+          {"name": "demandFactor", "in": "query", "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "What-if: multiply every demand plan quantity (rounded) by this factor"},
+          {"name": "limit", "in": "query", "type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+          {"name": "offset", "in": "query", "type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        ],
+        "responses": {
+          "200": {"description": "Summary and a page of parts", "schema": {"$ref": "#/definitions/ExpiryRiskProducts"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/expiry-risk/issues": {
+      "post": {
+        "tags": ["Expiry risk"],
+        "operationId": "syncExpiryRiskIssues",
+        "summary": "Raise, update and close the SCO issues for lots at risk (as-of setting, 21-day rule)",
+        "description": "One SCO issue per lot at risk (POST /api/SC/scdata/v1/issues: triggerType API, triggerObjectId FEFOExpiryRisk, impactedObjectType ProductInventory, impactedObjectId = lot id, description = the suggested action). Changed lots get their open issue updated; lots no longer at risk get it closed (POST /api/SC/scbi/v1/closeissue). Runs by itself at every start and after every change of the as-of date. Running it again changes nothing.",
+        "parameters": [
+          {"name": "dryRun", "in": "query", "type": "boolean", "default": false, "description": "Report what would change without changing anything in SCO"}
+        ],
+        "responses": {
+          "200": {"description": "What changed", "schema": {"$ref": "#/definitions/IssueSync"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"},
+          "502": {"description": "SCO's issue API did not answer as expected", "schema": {"$ref": "#/definitions/Error"}}
+        }
+      }
+    },
+    "/inventory/expiry": {
+      "get": {
+        "tags": ["Inventory"],
+        "operationId": "getInventoryExpiry",
+        "summary": "Lots and units in stock by expiry status, with exact percentages (the '% expiring inventory' tile)",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"}
+        ],
+        "responses": {
+          "200": {"description": "Counts by status", "schema": {"$ref": "#/definitions/InventoryExpiry"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Application"],
+        "operationId": "getHealth",
+        "summary": "Application, version, as-of date, dataset, startup and issue sync state",
+        "responses": {
+          "200": {"description": "Health", "schema": {"$ref": "#/definitions/Health"}},
+          "401": {"$ref": "#/responses/Unauthorized"}
+        }
+      }
+    },
+    "/as-of": {
+      "get": {
+        "tags": ["Application"],
+        "operationId": "getAsOf",
+        "summary": "The as-of setting, the date in effect and the rules",
+        "responses": {
+          "200": {"description": "The as-of date", "schema": {"$ref": "#/definitions/AsOf"}},
+          "401": {"$ref": "#/responses/Unauthorized"}
+        }
+      },
+      "put": {
+        "tags": ["Application"],
+        "operationId": "putAsOf",
+        "summary": "Change the as-of setting until the next container start; cubes, KPIs and SCO issues follow",
+        "parameters": [
+          {"name": "body", "in": "body", "required": true, "schema": {"$ref": "#/definitions/AsOfChange"}}
+        ],
+        "responses": {
+          "200": {"description": "The new as-of date, rebuilt cubes and the issue sync result", "schema": {"$ref": "#/definitions/AsOf"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "415": {"$ref": "#/responses/UnsupportedMediaType"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
+    "/dataset": {
+      "get": {
+        "tags": ["Application"],
+        "operationId": "getDataset",
+        "summary": "Rows per SC_Data table: expected (from the contest files) and present",
+        "responses": {
+          "200": {"description": "Row counts", "schema": {"$ref": "#/definitions/Dataset"}},
+          "401": {"$ref": "#/responses/Unauthorized"}
+        }
+      }
+    },
+    "/python": {
+      "get": {
+        "tags": ["Application"],
+        "operationId": "getPython",
+        "summary": "Embedded Python version and a shelf-life summary computed in Python",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"}
+        ],
+        "responses": {
+          "200": {"description": "Python facts", "schema": {"$ref": "#/definitions/PythonInfo"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"}
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["Application"],
+        "operationId": "getOpenAPI",
+        "summary": "This contract (OpenAPI 2.0)",
+        "responses": {
+          "200": {"description": "The OpenAPI document", "schema": {"type": "object"}},
+          "401": {"$ref": "#/responses/Unauthorized"}
+        }
+      }
+    }
+  },
+  "responses": {
+    "BadRequest": {"description": "A parameter or the body breaks the contract (codes invalid_parameter, invalid_body, invalid_json)", "schema": {"$ref": "#/definitions/Error"}},
+    "Unauthorized": {"description": "No or wrong credentials (code unauthorized); answered with a Basic challenge", "schema": {"$ref": "#/definitions/Error"}},
+    "NotFound": {"description": "Codes item_not_found, no_eligible_lot", "schema": {"$ref": "#/definitions/Error"}},
+    "UnsupportedMediaType": {"description": "The body is not application/json (code unsupported_media_type)", "schema": {"$ref": "#/definitions/Error"}},
+    "ServerError": {"description": "Unexpected failure (code internal_error)", "schema": {"$ref": "#/definitions/Error"}}
+  },
+  "definitions": {
+    "Error": {
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["status", "code", "message"],
+          "properties": {
+            "status": {"type": "integer", "description": "The HTTP status code"},
+            "code": {"type": "string", "enum": ["invalid_parameter", "invalid_body", "invalid_json", "unauthorized", "not_found", "item_not_found", "no_eligible_lot", "method_not_allowed", "not_acceptable", "insufficient_stock", "unsupported_media_type", "unknown_product", "sco_api_error", "internal_error"]},
+            "message": {"type": "string"},
+            "details": {"type": "array", "items": {"$ref": "#/definitions/ErrorDetail"}},
+            "plan": {"$ref": "#/definitions/PickPlan"}
+          }
+        }
+      }
+    },
+    "ErrorDetail": {
+      "type": "object",
+      "required": ["message"],
+      "properties": {
+        "in": {"type": "string", "enum": ["path", "query", "body", "header", "data"]},
+        "name": {"type": "string", "description": "Parameter or header name"},
+        "pointer": {"type": "string", "description": "JSON pointer into the request body, e.g. /lines/0/quantity"},
+        "message": {"type": "string"}
+      }
+    },
+    "Page": {
+      "type": "object",
+      "required": ["limit", "offset", "total"],
+      "properties": {
+        "limit": {"type": "integer"},
+        "offset": {"type": "integer"},
+        "total": {"type": "integer"},
+        "nextOffset": {"type": "integer", "x-nullable": true}
+      }
+    },
+    "ItemRef": {
+      "type": "object",
+      "required": ["productId", "name"],
+      "properties": {
+        "productId": {"type": "string"},
+        "name": {"type": "string"}
+      }
+    },
+    "Lot": {
+      "type": "object",
+      "required": ["lotId", "lot", "productId", "site", "quantity", "available", "expirationDate", "daysLeft", "status", "pickable"],
+      "properties": {
+        "lotId": {"type": "string", "description": "SCO ProductInventory uid (the contest data has no separate lot number)"},
+        "lot": {"type": "string", "description": "The first 8 characters of lotId, as shown to pickers"},
+        "productId": {"type": "string"},
+        "site": {"type": "string"},
+        "quantity": {"type": "number"},
+        "reserved": {"type": "number"},
+        "available": {"type": "number", "description": "quantity minus reserved"},
+        "expiresAt": {"type": "string", "x-nullable": true, "description": "Expiration timestamp as stored (YYYY-MM-DD HH:MM:SS)"},
+        "expirationDate": {"type": "string", "format": "date", "x-nullable": true},
+        "daysLeft": {"type": "integer", "x-nullable": true},
+        "status": {"type": "string", "enum": ["Expired", "TooSoonToShip", "OkToShip", "NoExpiryDate"]},
+        "pickable": {"type": "boolean"},
+        "skipReason": {"type": "string", "x-nullable": true, "enum": ["expired", "tooSoonToShip", "noStock"]}
+      }
+    },
+    "LotPage": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "item", "items", "page"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "item": {"$ref": "#/definitions/ItemRef"},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/Lot"}},
+        "page": {"$ref": "#/definitions/Page"}
+      }
+    },
+    "StockByStatus": {
+      "type": "object",
+      "required": ["lots", "units"],
+      "properties": {
+        "lots": {"type": "integer"},
+        "units": {"type": "number"}
+      }
+    },
+    "Item": {
+      "type": "object",
+      "required": ["productId", "name", "kind", "stock"],
+      "properties": {
+        "productId": {"type": "string"},
+        "name": {"type": "string"},
+        "type": {"type": "string", "description": "SCO product type (Product or Part)"},
+        "category": {"type": "string"},
+        "family": {"type": "string"},
+        "kind": {"type": "string", "enum": ["part", "kit"]},
+        "stock": {
+          "type": "object",
+          "required": ["lots", "units", "pickableLots", "pickableUnits"],
+          "properties": {
+            "lots": {"type": "integer"},
+            "units": {"type": "number"},
+            "pickableLots": {"type": "integer"},
+            "pickableUnits": {"type": "number"},
+            "Expired": {"$ref": "#/definitions/StockByStatus"},
+            "TooSoonToShip": {"$ref": "#/definitions/StockByStatus"},
+            "OkToShip": {"$ref": "#/definitions/StockByStatus"}
+          }
+        },
+        "nextLot": {"$ref": "#/definitions/Lot"},
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["productId", "name", "perKit"],
+            "properties": {
+              "productId": {"type": "string"},
+              "name": {"type": "string"},
+              "perKit": {"type": "number"},
+              "pickableUnits": {"type": "number"}
+            }
+          }
+        },
+        "buildable": {"type": "integer", "description": "Kits only: complete kits the pickable stock of the components allows"},
+        "threshold": {
+          "type": "object",
+          "x-nullable": true,
+          "properties": {
+            "lower": {"type": "number"},
+            "upper": {"type": "number"},
+            "pickableBelowLower": {"type": "boolean", "description": "Pickable units are below the lower inventory threshold"}
+          }
+        }
+      }
+    },
+    "ItemPage": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "items", "page"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/Item"}},
+        "page": {"$ref": "#/definitions/Page"}
+      }
+    },
+    "NextLot": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "item", "lot", "instruction", "alsoPickable", "skipped"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "site": {"type": "string", "x-nullable": true},
+        "item": {"$ref": "#/definitions/ItemRef"},
+        "lot": {"$ref": "#/definitions/Lot"},
+        "instruction": {"type": "string", "description": "e.g. Take from lot 111f92ef (expires Jan 11, 31 days left)"},
+        "alsoPickable": {"$ref": "#/definitions/StockByStatus"},
+        "skipped": {
+          "type": "object",
+          "required": ["lots", "units", "expired", "tooSoonToShip"],
+          "properties": {
+            "lots": {"type": "integer", "description": "Lots with stock that expire before the chosen one and cannot be picked"},
+            "units": {"type": "number"},
+            "expired": {"type": "integer"},
+            "tooSoonToShip": {"type": "integer"}
+          }
+        }
+      }
+    },
+    "PickPlanRequest": {
+      "type": "object",
+      "required": ["lines"],
+      "additionalProperties": false,
+      "properties": {
+        "lines": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"$ref": "#/definitions/PickPlanRequestLine"}},
+        "asOf": {"type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date instead of the application setting"},
+        "minShelfLifeDays": {"type": "integer", "minimum": 0, "maximum": 365, "default": 21},
+        "site": {"type": "string", "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$"},
+        "allowPartial": {"type": "boolean", "default": true, "description": "false: refuse (409) unless every line can be filled"},
+        "reference": {"type": "string", "maxLength": 64, "description": "Your order or task reference, echoed back"}
+      },
+      "example": {"lines": [{"productId": "PART003", "quantity": 300}]}
+    },
+    "PickPlanRequestLine": {
+      "type": "object",
+      "required": ["productId", "quantity"],
+      "additionalProperties": false,
+      "properties": {
+        "productId": {"type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[A-Za-z0-9_.-]+$"},
+        "quantity": {"type": "integer", "minimum": 1, "maximum": 1000000}
+      }
+    },
+    "PickPlan": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "status", "totals", "lines", "picks", "shortages"],
+      "properties": {
+        "reference": {"type": "string", "x-nullable": true},
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "site": {"type": "string", "x-nullable": true},
+        "status": {"type": "string", "enum": ["complete", "partial", "unfilled"]},
+        "totals": {
+          "type": "object",
+          "required": ["lines", "requestedUnits", "allocatedUnits", "shortUnits", "picks", "lots"],
+          "properties": {
+            "lines": {"type": "integer"},
+            "requestedUnits": {"type": "number", "description": "Units of parts needed, after exploding kits"},
+            "allocatedUnits": {"type": "number"},
+            "shortUnits": {"type": "number"},
+            "picks": {"type": "integer"},
+            "lots": {"type": "integer", "description": "Distinct lots touched"}
+          }
+        },
+        "lines": {"type": "array", "items": {"$ref": "#/definitions/PickPlanLine"}},
+        "picks": {"type": "array", "items": {"$ref": "#/definitions/Pick"}},
+        "shortages": {"type": "array", "items": {"$ref": "#/definitions/Shortage"}}
+      }
+    },
+    "PickPlanLine": {
+      "type": "object",
+      "required": ["line", "productId", "name", "quantity", "kind", "status", "components"],
+      "properties": {
+        "line": {"type": "integer", "description": "1-based position in the request"},
+        "productId": {"type": "string"},
+        "name": {"type": "string"},
+        "quantity": {"type": "integer"},
+        "kind": {"type": "string", "enum": ["part", "kit"]},
+        "status": {"type": "string", "enum": ["complete", "partial", "unfilled"]},
+        "buildable": {"type": "integer", "description": "Kits only: complete kits the allocated parts make"},
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["productId", "name", "perUnit", "required", "allocated", "short"],
+            "properties": {
+              "productId": {"type": "string"},
+              "name": {"type": "string"},
+              "perUnit": {"type": "number"},
+              "required": {"type": "number"},
+              "allocated": {"type": "number"},
+              "short": {"type": "number"}
+            }
+          }
+        }
+      }
+    },
+    "Pick": {
+      "type": "object",
+      "required": ["seq", "line", "productId", "name", "lotId", "lot", "site", "quantity", "expirationDate", "daysLeft", "lotRemaining", "instruction"],
+      "properties": {
+        "seq": {"type": "integer"},
+        "line": {"type": "integer"},
+        "productId": {"type": "string"},
+        "name": {"type": "string"},
+        "lotId": {"type": "string"},
+        "lot": {"type": "string"},
+        "site": {"type": "string"},
+        "quantity": {"type": "number"},
+        "expirationDate": {"type": "string", "format": "date", "x-nullable": true},
+        "daysLeft": {"type": "integer", "x-nullable": true},
+        "lotRemaining": {"type": "number", "description": "Units left in the lot after this pick (within this plan)"},
+        "instruction": {"type": "string", "description": "e.g. Take 300 from lot 111f92ef (expires Jan 11, 31 days left)"}
+      }
+    },
+    "Shortage": {
+      "type": "object",
+      "required": ["line", "productId", "name", "required", "allocated", "short"],
+      "properties": {
+        "line": {"type": "integer"},
+        "productId": {"type": "string"},
+        "name": {"type": "string"},
+        "required": {"type": "number"},
+        "allocated": {"type": "number"},
+        "short": {"type": "number"}
+      }
+    },
+    "Horizon": {
+      "type": "object",
+      "required": ["from", "days"],
+      "properties": {
+        "from": {"type": "string", "format": "date"},
+        "to": {"type": "string", "format": "date", "x-nullable": true, "description": "Last day with planned demand"},
+        "days": {"type": "integer"}
+      }
+    },
+    "RiskSummary": {
+      "type": "object",
+      "required": ["lotsInStock", "unitsInStock", "lotsAtRisk", "unitsAtRisk", "unitsAtRiskPercent", "byReason", "demandUnits", "usedUnits", "shortageUnits"],
+      "properties": {
+        "lotsInStock": {"type": "integer"},
+        "unitsInStock": {"type": "number"},
+        "lotsAtRisk": {"type": "integer"},
+        "unitsAtRisk": {"type": "number"},
+        "unitsAtRiskPercent": {"type": "number"},
+        "byReason": {
+          "type": "object",
+          "properties": {
+            "expired": {"$ref": "#/definitions/StockByStatus"},
+            "tooSoonToShip": {"$ref": "#/definitions/StockByStatus"},
+            "notUsedInTime": {"$ref": "#/definitions/StockByStatus"}
+          }
+        },
+        "demandUnits": {"type": "number", "description": "Part units the plan needs from the as-of date on"},
+        "usedUnits": {"type": "number", "description": "Units the simulation could pick for that demand"},
+        "shortageUnits": {"type": "number", "description": "Demand no pickable lot could fill (incoming supply is not modelled)"}
+      }
+    },
+    "RiskLot": {
+      "type": "object",
+      "required": ["lotId", "lot", "productId", "name", "site", "quantity", "expirationDate", "daysLeft", "status", "usedByPlan", "atRisk", "reason", "severity", "action", "suggestedAction"],
+      "properties": {
+        "lotId": {"type": "string"},
+        "lot": {"type": "string"},
+        "productId": {"type": "string"},
+        "name": {"type": "string"},
+        "site": {"type": "string"},
+        "quantity": {"type": "number", "description": "Available units on the as-of date"},
+        "expirationDate": {"type": "string", "format": "date", "x-nullable": true},
+        "daysLeft": {"type": "integer", "x-nullable": true},
+        "status": {"type": "string", "enum": ["Expired", "TooSoonToShip", "OkToShip", "NoExpiryDate"]},
+        "lastPickDate": {"type": "string", "format": "date", "x-nullable": true, "description": "Last day the lot can be picked under the minimum shelf life"},
+        "usedByPlan": {"type": "number", "description": "Units the demand plan uses before the last pick day"},
+        "atRisk": {"type": "number", "description": "Units that will not be used before the lot expires"},
+        "reason": {"type": "string", "enum": ["expired", "tooSoonToShip", "notUsedInTime"]},
+        "severity": {"type": "integer", "enum": [1, 2, 3], "description": "1 act today, 2 this week, 3 plan ahead"},
+        "action": {"type": "string", "enum": ["writeOff", "donate", "markdown", "pullForward"]},
+        "suggestedAction": {"type": "string", "description": "One line for people; also the SCO issue description (128 characters at most)"},
+        "kits": {"type": "array", "items": {"type": "string"}, "description": "Gift baskets that use this part"},
+        "issueUid": {"type": "string", "x-nullable": true, "description": "The SCO issue raised for this lot by the last issue sync"}
+      }
+    },
+    "ExpiryRisk": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "demandFactor", "horizon", "summary", "items", "page"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "demandFactor": {"type": "number"},
+        "site": {"type": "string", "x-nullable": true},
+        "horizon": {"$ref": "#/definitions/Horizon"},
+        "summary": {"$ref": "#/definitions/RiskSummary"},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/RiskLot"}},
+        "page": {"$ref": "#/definitions/Page"}
+      }
+    },
+    "RiskProduct": {
+      "type": "object",
+      "required": ["productId", "name", "lots", "units", "pickableUnitsNow", "demand", "used", "shortage", "atRisk", "lotsAtRisk"],
+      "properties": {
+        "productId": {"type": "string"},
+        "name": {"type": "string"},
+        "lots": {"type": "integer"},
+        "units": {"type": "number"},
+        "pickableUnitsNow": {"type": "number"},
+        "demand": {"type": "number"},
+        "used": {"type": "number"},
+        "shortage": {"type": "number"},
+        "firstShortageDate": {"type": "string", "format": "date", "x-nullable": true, "description": "First day the plan needs more than the pickable lots hold"},
+        "atRisk": {"type": "number"},
+        "lotsAtRisk": {"type": "integer"},
+        "lowerThreshold": {"type": "number", "x-nullable": true},
+        "upperThreshold": {"type": "number", "x-nullable": true},
+        "belowLowerThreshold": {"type": "boolean", "description": "Pickable units now are below the lower inventory threshold"},
+        "kits": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "ExpiryRiskProducts": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "demandFactor", "horizon", "summary", "items", "page"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "demandFactor": {"type": "number"},
+        "site": {"type": "string", "x-nullable": true},
+        "horizon": {"$ref": "#/definitions/Horizon"},
+        "summary": {"$ref": "#/definitions/RiskSummary"},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/RiskProduct"}},
+        "page": {"$ref": "#/definitions/Page"}
+      }
+    },
+    "IssueSync": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "dryRun", "triggerObjectId", "lotsAtRisk", "opened", "updated", "unchanged", "closed", "changes"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "dryRun": {"type": "boolean"},
+        "triggerObjectId": {"type": "string"},
+        "lotsAtRisk": {"type": "integer"},
+        "opened": {"type": "integer"},
+        "updated": {"type": "integer"},
+        "unchanged": {"type": "integer"},
+        "closed": {"type": "integer"},
+        "failed": {"type": "integer", "description": "Calls SCO refused; each is listed in failures and retried by the next sync"},
+        "failures": {"type": "array", "items": {"type": "object"}},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["change", "uid", "lotId"],
+            "properties": {
+              "change": {"type": "string", "enum": ["opened", "updated", "closed"]},
+              "uid": {"type": "string"},
+              "lotId": {"type": "string"},
+              "severity": {"type": "integer"},
+              "description": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "InventoryExpiry": {
+      "type": "object",
+      "required": ["asOf", "shipWindowDays", "lots", "units", "unitsInStock", "percent"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "shipWindowDays": {"type": "integer"},
+        "lots": {"type": "object", "additionalProperties": {"type": "integer"}},
+        "units": {"type": "object", "additionalProperties": {"type": "number"}},
+        "unitsInStock": {"type": "number"},
+        "percent": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Share of units in stock per status, two decimals"}
+      }
+    },
+    "Health": {
+      "type": "object",
+      "required": ["status", "application", "version", "namespace", "asOf"],
+      "properties": {
+        "status": {"type": "string"},
+        "application": {"type": "string"},
+        "version": {"type": "string"},
+        "namespace": {"type": "string"},
+        "asOf": {"type": "string", "format": "date"},
+        "dataset": {"type": "object"},
+        "startup": {"type": "object"},
+        "issues": {"type": "object", "description": "Result of the last issue sync"},
+        "ipm": {"type": "object", "description": "Whether IPM knows the module (false when the image build had to compile the sources directly)"}
+      }
+    },
+    "AsOf": {
+      "type": "object",
+      "required": ["setting", "date", "default", "shipWindowDays"],
+      "properties": {
+        "setting": {"type": "string"},
+        "date": {"type": "string", "format": "date"},
+        "default": {"type": "string"},
+        "shipWindowDays": {"type": "integer"},
+        "rules": {"type": "object"},
+        "rebuiltCubes": {"type": "array", "items": {"type": "string"}},
+        "issues": {"type": "object"}
+      }
+    },
+    "AsOfChange": {
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "YYYY-MM-DD or today"}
+      },
+      "example": {"value": "2026-12-11"}
+    },
+    "Dataset": {
+      "type": "object",
+      "required": ["rows", "expected", "loaded"],
+      "properties": {
+        "rows": {"type": "integer"},
+        "expected": {"type": "integer"},
+        "loaded": {"type": "boolean"},
+        "tables": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "PythonInfo": {
+      "type": "object",
+      "required": ["python", "asOf"],
+      "properties": {
+        "python": {"type": "string"},
+        "implementation": {"type": "string"},
+        "asOf": {"type": "string", "format": "date"},
+        "lotsInStock": {"type": "integer"},
+        "medianDaysLeft": {"type": "number", "x-nullable": true},
+        "lotsPastWindow": {"type": "integer"}
+      }
+    }
+  }
+}
+}
+
+}

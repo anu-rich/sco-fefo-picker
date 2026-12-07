@@ -1,0 +1,26 @@
+meta {
+  name: SCO issues for lots at risk (SCO Data API)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/SC/scdata/v1/issues?triggerObjectId=FEFOExpiryRisk&status=open&pageSize=5
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("SCO issues for lots at risk (SCO Data API)", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  SCO's own API: the issues this application raised.
+}

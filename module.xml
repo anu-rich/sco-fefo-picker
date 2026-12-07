@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="sco-fefo-picker.ZPM">
+    <Module>
+      <Name>sco-fefo-picker</Name>
+      <Version>1.0.0</Version>
+      <Description>FEFO Picker for InterSystems Supply Chain Orchestrator: a spec-first REST API (OpenAPI 2.0) that returns the next lot to pick, never expired or too close to expiry to ship; FEFO pick plans across lots with BOM explosion; a demand-aware expiry risk simulation in Embedded Python raised as SCO issues; Business KPIs on an as-of lot expiry cube; an IRIS BI dashboard; handheld and manager pages.</Description>
+      <Keywords>supply chain orchestrator,sco,fefo,inventory,expiry,openapi,rest,embedded python,iris bi,kpi</Keywords>
+      <Author>
+        <Notes>Written by AI coding agents (Claude, Anthropic) at the request of anu-rich</Notes>
+        <License>MIT</License>
+      </Author>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src</SourcesRoot>
+      <Resource Name="FEFO.PKG"/>
+      <UnitTest Name="/tests" Package="FEFO.Test" Phase="test"/>
+      <Invoke Class="FEFO.Setup" Method="Activate" Phase="Activate" When="After">
+        <Arg>${root}</Arg>
+      </Invoke>
+    </Module>
+  </Document>
+</Export>

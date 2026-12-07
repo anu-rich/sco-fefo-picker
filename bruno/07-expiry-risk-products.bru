@@ -1,0 +1,27 @@
+meta {
+  name: Expiry risk per part
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/expiry-risk/products
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Expiry risk per part", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().items.length).to.equal(16);
+  });
+}
+
+docs {
+  Demand, units used, shortage and its first day, units at risk, reorder point.
+}

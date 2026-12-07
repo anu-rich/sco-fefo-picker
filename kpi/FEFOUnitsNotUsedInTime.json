@@ -1,0 +1,23 @@
+{
+  "name": "FEFOUnitsNotUsedInTime",
+  "label": "Units in lots fine today but unused before their last pick day",
+  "description": "Units in lots that can ship today but that the demand plan will not use before they enter the 21-day window.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "watchingThreshold": 1000,
+  "warningThreshold": 10000,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "FEFOLotRisk",
+    "kpiMeasure": "AtRisk",
+    "valueType": "raw",
+    "kpiConditions": [
+      "[Reason].[H1].[Reason].&[notUsedInTime]"
+    ],
+    "kpiDimensions": [
+      {"name": "product", "label": "Product", "cubeDimension": "[Product].[H1].[ProductId]"}
+    ]
+  }
+}

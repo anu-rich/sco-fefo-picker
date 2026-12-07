@@ -1,0 +1,38 @@
+meta {
+  name: Error - body breaks the contract
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/fefo/api/v1/pick-plans
+  body: json
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+body:json {
+  {
+    "lines": [
+      {
+        "productId": "PART003",
+        "quantity": 0
+      }
+    ]
+  }
+}
+
+tests {
+  test("Error: body breaks the contract", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().error.details[0].pointer).to.equal("/lines/0/quantity");
+  });
+}
+
+docs {
+  Each problem has a JSON pointer into the body.
+}

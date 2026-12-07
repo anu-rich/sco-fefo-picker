@@ -1,0 +1,28 @@
+meta {
+  name: Next lot for Butter Sugar Cookies
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/items/PART003/next-lot
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Next lot for Butter Sugar Cookies", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().lot.lot).to.equal("111f92ef");
+    expect(res.getBody().lot.daysLeft).to.equal(31);
+  });
+}
+
+docs {
+  Butter Sugar Cookies: the next lot is never one that is expired or expires within 21 days of the as-of date (2026-12-11).
+}

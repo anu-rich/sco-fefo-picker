@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+<Document name="FEFO-Units by expiry status.pivot.DFI">
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Units by expiry status" folderName="FEFO" title="Units in stock by expiry status" description="Units in stock by expiry status (FEFO Picker, lot expiry cube as of the as-of date)" keywords="FEFO" owner="" shared="true" public="true" locked="false" resource="" timeCreated="2026-12-01T00:00:00.000Z" createdBy="" category="" bookCover="" mdx="SELECT NON EMPTY [Measures].[Quantity] ON 0,NON EMPTY {[ExpiryStatus].[H1].[Status].&amp;[Expired],[ExpiryStatus].[H1].[Status].&amp;[TooSoonToShip],[ExpiryStatus].[H1].[Status].&amp;[OkToShip]} ON 1 FROM [FEFOLotExpiry]" cellWidth="120" columnHeaderStyle="" rowHeaderStyle="" cellStyle="" rowLabelSpan="true" columnLabelSpan="true" cellHeight="22" showEmptyRows="false" showEmptyColumns="false" cubeName="FEFOLotExpiry" caption="" listing="Lots" listingRows="" showStatus="true" pageSize="100" colorScale="" rowTotals="false" columnTotals="false" rowTotalAgg="sum" columnTotalAgg="sum" rowTotalSource="page" showZebra="true" showRowCaption="true" autoExecute="true" previewMode="false" manualMode="true" userMDX="SELECT NON EMPTY [Measures].[Quantity] ON 0,NON EMPTY {[ExpiryStatus].[H1].[Status].&amp;[Expired],[ExpiryStatus].[H1].[Status].&amp;[TooSoonToShip],[ExpiryStatus].[H1].[Status].&amp;[OkToShip]} ON 1 FROM [FEFOLotExpiry]" measureLocation="columns" hideMeasures="1">
+</pivot>
+</Document>
+</Export>

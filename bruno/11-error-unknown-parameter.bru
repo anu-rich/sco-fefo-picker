@@ -1,0 +1,27 @@
+meta {
+  name: Error - unknown query parameter
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/items/PART003/next-lot?minShelfLife=7
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Error: unknown query parameter", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().error.code).to.equal("invalid_parameter");
+  });
+}
+
+docs {
+  Typos are refused instead of falling back to a default.
+}

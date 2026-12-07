@@ -1,0 +1,27 @@
+meta {
+  name: SCO Business KPI - units expiring within 21 days
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("SCO Business KPI: units expiring within 21 days", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().values[0].details.rawValue).to.equal(64569);
+  });
+}
+
+docs {
+  SCO rounds percentage KPIs up to whole percent (52.59 -> 53).
+}

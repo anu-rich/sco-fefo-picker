@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FEFO Picker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <h1>FEFO Picker</h1>
+      <span class="chip" id="asof">as of ...</span>
+      <nav aria-label="Pages">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="picker.html">Picker</a>
+        <a href="risk.html">Expiry at risk</a>
+        <a href="api.html">API console</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <p class="lead">First-expired-first-out picking for SCO: the lot to take, never one that is expired or
+      too close to expiry to ship, and the lots the demand plan will not use before they expire.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section class="tiles" aria-label="Inventory by expiry">
+      <div class="tile warn"><div class="label">Expiring inventory (1 to 21 days left)</div><div class="value" id="t-expiring">...</div><div class="note" id="t-expiring-note"></div></div>
+      <div class="tile bad"><div class="label">Expired, still in stock</div><div class="value" id="t-expired">...</div><div class="note" id="t-expired-note"></div></div>
+      <div class="tile ok"><div class="label">OK to ship (22 days or more)</div><div class="value" id="t-ok">...</div><div class="note" id="t-ok-note"></div></div>
+      <div class="tile bad"><div class="label">Will not be used before expiry (demand plan)</div><div class="value" id="t-risk">...</div><div class="note" id="t-risk-note"></div></div>
+    </section>
+
+    <h2>Where to go</h2>
+    <div class="links">
+      <a class="card" href="picker.html"><strong>Picker (handheld)</strong>Type or scan a product and a quantity, get the lots to take.</a>
+      <a class="card" href="risk.html"><strong>Expiry at risk (Sam)</strong>Lots the demand plan will not use in time, with a suggested action and the SCO issue for each.</a>
+      <a class="card" href="api.html"><strong>API console</strong>Every endpoint of /fefo/api/v1, built from its OpenAPI contract; try them here.</a>
+      <a class="card" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=FEFO/Expiry%20at%20risk.dashboard"><strong>IRIS BI dashboard</strong>Units by expiry status, by product and by days left.</a>
+      <a class="card" href="/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct"><strong>SCO Business KPI</strong>FEFOExpiringUnitsPct on the as-of lot expiry cube (SCO shows whole percent).</a>
+      <a class="card" href="/api/SC/scdata/v1/issues?triggerObjectId=FEFOExpiryRisk&amp;status=open&amp;pageSize=100"><strong>SCO issues</strong>The open issues raised for lots at expiry risk.</a>
+    </div>
+    <p class="hint">Numbers are computed for one as-of date (the dataset snapshot, 2026-12-11, unless changed), so they do not drift from day to day.</p>
+  </main>
+  <footer>FEFO Picker for InterSystems Supply Chain Orchestrator. <a href="../api/v1/openapi.json">OpenAPI contract</a> &middot; <a href="../api/v1/health">health</a></footer>
+  <script src="app.js"></script>
+  <script>
+    (async () => {
+      FEFO.asOfChip();
+      try {
+        const [expiry, risk] = await Promise.all([FEFO.api('inventory/expiry'), FEFO.api('expiry-risk?limit=1')]);
+        FEFO.$('t-expiring').textContent = FEFO.pct(expiry.percent.TooSoonToShip);
+        FEFO.$('t-expiring-note').textContent = FEFO.num(expiry.units.TooSoonToShip) + ' units in ' + expiry.lots.TooSoonToShip + ' lots';
+        FEFO.$('t-expired').textContent = FEFO.pct(expiry.percent.Expired);
+        FEFO.$('t-expired-note').textContent = FEFO.num(expiry.units.Expired) + ' units in ' + expiry.lots.Expired + ' lots';
+        FEFO.$('t-ok').textContent = FEFO.pct(expiry.percent.OkToShip);
+        FEFO.$('t-ok-note').textContent = FEFO.num(expiry.units.OkToShip) + ' units in ' + expiry.lots.OkToShip + ' lots';
+        const s = risk.summary;
+        FEFO.$('t-risk').textContent = FEFO.pct(s.unitsAtRiskPercent);
+        FEFO.$('t-risk-note').textContent = FEFO.num(s.unitsAtRisk) + ' units in ' + s.lotsAtRisk + ' lots, ' +
+          FEFO.num(s.byReason.notUsedInTime.units) + ' of them in lots that are fine today';
+      } catch (e) {
+        FEFO.showError('error', e);
+      }
+    })();
+  </script>
+</body>
+</html>

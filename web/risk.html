@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FEFO Picker: expiry at risk</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <h1>Expiry at risk</h1>
+      <span class="chip" id="asof">as of ...</span>
+      <nav aria-label="Pages">
+        <a href="index.html">Home</a>
+        <a href="picker.html">Picker</a>
+        <a href="risk.html" aria-current="page">Expiry at risk</a>
+        <a href="api.html">API console</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <p class="lead">Lots that will not be used before they expire: the basket demand plan is exploded through the
+      BOM and picked day by day, oldest expiry first, never a lot inside the shipping window. Each lot at risk is
+      an open SCO issue with the action below as its description.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section class="tiles" aria-label="Summary">
+      <div class="tile bad"><div class="label">Units at risk</div><div class="value" id="s-units">...</div><div class="note" id="s-units-note"></div></div>
+      <div class="tile bad"><div class="label">Expired</div><div class="value" id="s-expired">...</div><div class="note">write off</div></div>
+      <div class="tile warn"><div class="label">Too soon to ship</div><div class="value" id="s-soon">...</div><div class="note">markdown, outlet or donate</div></div>
+      <div class="tile warn"><div class="label">Fine today, unused in time</div><div class="value" id="s-later">...</div><div class="note">promote the baskets that use them</div></div>
+      <div class="tile"><div class="label">Demand the pickable stock cannot cover</div><div class="value" id="s-short">...</div><div class="note" id="s-short-note"></div></div>
+    </section>
+
+    <form id="whatif" class="card inline" aria-label="What if">
+      <div><label for="minDays">Shelf life needed to ship</label>
+        <select id="minDays"><option value="21" selected>21 days (contest rule)</option><option value="14">14 days</option><option value="7">7 days</option><option value="0">until expiry</option></select></div>
+      <div><label for="factor">Demand</label>
+        <select id="factor"><option value="0.5">plan &times; 0.5</option><option value="1" selected>as planned</option><option value="1.5">plan &times; 1.5</option><option value="2">plan &times; 2</option></select></div>
+      <div><label for="reason">Show</label>
+        <select id="reason"><option value="">every reason</option><option value="expired">expired</option><option value="tooSoonToShip">too soon to ship</option><option value="notUsedInTime">fine today, unused in time</option></select></div>
+      <button type="submit">Simulate</button>
+      <button type="button" id="sync" class="secondary">Sync SCO issues</button>
+    </form>
+    <p id="sync-result" class="success" hidden></p>
+
+    <h2>Lots, most urgent first</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sev.</th><th>Lot</th><th>Product</th><th class="num">At risk</th><th>Expires</th><th>Last pick</th><th>Suggested action</th><th>SCO issue</th></tr></thead>
+      <tbody id="lots"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table></div>
+    <p><button type="button" id="more" class="secondary" hidden>Show more</button> <span class="hint" id="count"></span></p>
+
+    <h2>Per part</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Part</th><th class="num">Demand</th><th class="num">Used</th><th class="num">Short</th><th>Runs short</th><th class="num">At risk</th><th class="num">Pickable now</th><th class="num">Reorder point</th></tr></thead>
+      <tbody id="products"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table></div>
+    <p class="hint">Severity: 1 act today, 2 this week, 3 plan ahead. Incoming supply is not modelled, so shortages are an upper bound;
+      it does not change which existing lots are used, because new lots expire later. The SCO issues follow the standard view
+      (21 days, demand as planned).</p>
+  </main>
+  <script src="app.js"></script>
+  <script src="risk.js"></script>
+</body>
+</html>

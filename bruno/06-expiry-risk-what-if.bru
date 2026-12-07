@@ -1,0 +1,27 @@
+meta {
+  name: Expiry risk if stores accept 14 days
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/expiry-risk?minShelfLifeDays=14&limit=5
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Expiry risk if stores accept 14 days", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().summary.unitsAtRisk).to.equal(99935);
+  });
+}
+
+docs {
+  What-if on the shipping rule.
+}

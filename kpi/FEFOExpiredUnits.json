@@ -1,0 +1,27 @@
+{
+  "name": "FEFOExpiredUnits",
+  "label": "Expired units still in stock",
+  "description": "Units in stock whose expiration date is on or before the as-of date; they can no longer be sold.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "watchingThreshold": 1,
+  "warningThreshold": 1000,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "FEFOLotExpiry",
+    "kpiMeasure": "Quantity",
+    "valueType": "raw",
+    "kpiConditions": [
+      "[ExpiryStatus].[H1].[Status].&[Expired]"
+    ],
+    "kpiDimensions": [
+      {
+        "name": "product",
+        "label": "Product",
+        "cubeDimension": "[Product].[H1].[ProductId]"
+      }
+    ]
+  }
+}
