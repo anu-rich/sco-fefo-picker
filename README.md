@@ -11,6 +11,7 @@ application for Sam's expiring-stock problem, from the shelf to the truck at the
 - Plan: an Embedded Python simulation runs the basket demand plan day by day over the stock and the lots on the way; every lot that will expire before it is used becomes an SCO issue with a suggested action.
 - Goods in: suppliers' OASIS UBL 2.1 despatch advices are read in IRIS and checked lot by lot before the truck is unloaded; a lot that would arrive with 21 days or fewer left becomes an SCO issue to refuse it at the dock, and an overdue truck's lots are judged on the day they can still arrive.
 - `docker compose up -d --build --wait`, then http://localhost:52773/fefo/ui/ (user `superuser`, password `SYS`); CI installs it on a clean machine and checks every number against oracles computed from the raw files.
+- Demo video (2:52, recorded automatically from the running application, captions, no voice-over): https://youtu.be/ZNR-mIFSY28
 
 ## Contents
 
@@ -351,8 +352,9 @@ The technology bonuses this entry claims, with the names and points of the conte
 | Build Your Own Dataset | 3 | `data/own/`: 110 UBL 2.1 despatch advices with 244 lots, lot numbers and expiry dates, generated from the contest's in-transit shipments by `data/own/generate_despatch_advices.py` and received by the install; see [The own dataset](#the-own-dataset) |
 | Implement an InterSystems Community Idea | 4 | [DP-I-165 OASIS UBL integration example](https://ideas.intersystems.com/ideas/DP-I-165): suppliers' UBL despatch advices read in IRIS (`FEFO.Inbound.UBL`), checked at goods in (`FEFO.Inbound.GoodsIn`), lots to refuse raised as SCO issues (`FEFO.Inbound.Issues`); see [Goods in: UBL despatch advices](#goods-in-ubl-despatch-advices). Also [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767): `FEFO.API.DispatchBase` serves `/docs` (and `/openapi.json` when the document lacks it) for spec-first APIs that name it as `x-ISC_DispatchParent`, shown on this API and, in the unit tests, on a second API without its own `/openapi.json`; see [Automatic API documentation](#automatic-api-documentation) |
 | Find a Bug in Supply Chain Orchestrator | 3 | reported by this entry's author, each with steps to reproduce: first, [sco-bug-reports#50](https://github.com/intersystems-community/sco-bug-reports/issues/50) (POST to the shipment and order paths silently drops fields it does not know, including names from SCO's own OpenAPI spec); second, [sco-bug-reports#47](https://github.com/intersystems-community/sco-bug-reports/issues/47) (a custom object named BillOfMaterial takes over the list, search and create calls of the built-in /billofmaterials path) |
+| Video | 3 | [demo of Sam's Monday morning on YouTube](https://youtu.be/ZNR-mIFSY28), 2:52, recorded from the running application |
 
-Total: 15 points.
+Total: 18 points.
 
 ## Architecture
 
