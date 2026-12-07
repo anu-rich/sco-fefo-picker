@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DespatchAdvice xmlns="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:ID>DA-20261208-aed266ba</cbc:ID>
+  <cbc:UUID>507efdcf-fc7f-51c5-b805-294cc9cd88bf</cbc:UUID>
+  <cbc:IssueDate>2026-12-08</cbc:IssueDate>
+  <cbc:IssueTime>09:00:00</cbc:IssueTime>
+  <cbc:Note>Generated test data for FEFO Picker: shipment, orders, products and quantities come from the contest dataset; lot numbers, manufacture and expiry dates are synthetic.</cbc:Note>
+  <cbc:LineCountNumeric>1</cbc:LineCountNumeric>
+  <cac:OrderReference>
+    <cbc:ID>f8de60f0-c482-4404-bf23-f3980c5580f4</cbc:ID>
+  </cac:OrderReference>
+  <cac:DespatchSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>SUP-0006</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>Ribbon &amp; Box Packaging</cbc:Name>
+      </cac:PartyName>
+    </cac:Party>
+  </cac:DespatchSupplierParty>
+  <cac:DeliveryCustomerParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>LOC-WARE-001</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>CrunchCo Distribution Center</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1500 Sweetwater Rd</cbc:StreetName>
+        <cbc:CityName>Harrisburg</cbc:CityName>
+        <cbc:PostalZone>17111</cbc:PostalZone>
+        <cbc:CountrySubentity>PA</cbc:CountrySubentity>
+        <cac:Country>
+          <cbc:IdentificationCode>US</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+    </cac:Party>
+  </cac:DeliveryCustomerParty>
+  <cac:Shipment>
+    <cbc:ID>aed266ba-2633-4aea-9172-6d2b4f496fe9</cbc:ID>
+    <cac:Delivery>
+      <cac:RequestedDeliveryPeriod>
+        <cbc:EndDate>2026-12-16</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:RequestedDeliveryPeriod>
+      <cac:PromisedDeliveryPeriod>
+        <cbc:EndDate>2026-12-16</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:PromisedDeliveryPeriod>
+      <cac:EstimatedDeliveryPeriod>
+        <cbc:EndDate>2026-12-10</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:EstimatedDeliveryPeriod>
+      <cac:CarrierParty>
+        <cac:PartyIdentification>
+          <cbc:ID>CAR003</cbc:ID>
+        </cac:PartyIdentification>
+        <cac:PartyName>
+          <cbc:Name>DHL</cbc:Name>
+        </cac:PartyName>
+      </cac:CarrierParty>
+      <cac:Despatch>
+        <cbc:ActualDespatchDate>2026-12-08</cbc:ActualDespatchDate>
+        <cbc:ActualDespatchTime>09:00:00</cbc:ActualDespatchTime>
+      </cac:Despatch>
+    </cac:Delivery>
+  </cac:Shipment>
+  <cac:DespatchLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">450</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>10</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>f8de60f0-c482-4404-bf23-f3980c5580f4</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Hot Cocoa Mix (6 pk)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART009</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-07</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>RBP26120725</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-12-02</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+</DespatchAdvice>

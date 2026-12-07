@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FEFO Picker: goods in</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <h1>Goods in</h1>
+      <span class="chip" id="asof">as of ...</span>
+      <nav aria-label="Pages">
+        <a href="index.html">Home</a>
+        <a href="picker.html">Picker</a>
+        <a href="risk.html">Expiry at risk</a>
+        <a href="goods-in.html" aria-current="page">Goods in</a>
+        <a href="api.html">API console</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <p class="lead">The suppliers' despatch advices (UBL 2.x advance ship notices) for the trucks on the way, checked lot
+      by lot before they arrive. A lot with 21 days or fewer left when it arrives can never ship to a store: refuse it at
+      the dock. Accepted lots count as incoming supply in the expiry simulation.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section class="tiles" aria-label="Summary">
+      <div class="tile"><div class="label">Shipments on the way</div><div class="value" id="s-shipments">...</div><div class="note" id="s-shipments-note"></div></div>
+      <div class="tile bad"><div class="label">Lots to refuse at the dock</div><div class="value" id="s-refuse">...</div><div class="note" id="s-refuse-note"></div></div>
+      <div class="tile ok"><div class="label">Lots accepted</div><div class="value" id="s-accept">...</div><div class="note" id="s-accept-note"></div></div>
+      <div class="tile warn"><div class="label">Accepted, but not used before their last pick day</div><div class="value" id="s-late">...</div><div class="note" id="s-late-note"></div></div>
+    </section>
+
+    <form id="rule" class="card inline" aria-label="Rule">
+      <div><label for="minDays">Shelf life needed to ship</label>
+        <select id="minDays"><option value="21" selected>21 days (contest rule)</option><option value="14">14 days</option><option value="7">7 days</option></select></div>
+      <button type="submit">Check again</button>
+    </form>
+
+    <h2>Refuse before unloading</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arrives</th><th>Supplier</th><th>Lot</th><th>Product</th><th class="num">Units</th><th>Expires</th><th class="num">Days left at arrival</th><th>SCO issue</th></tr></thead>
+      <tbody id="refuse"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table></div>
+
+    <h2>Shipments on the way</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arrives</th><th>Supplier</th><th>Against the requested date</th><th>Despatch advice</th><th class="num">Lots</th><th class="num">Units</th><th class="num">Plan uses</th><th class="num">Not used in time</th></tr></thead>
+      <tbody id="shipments"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table></div>
+    <p class="hint">Arrives: the supplier's estimated delivery date, or today's as-of date once that has passed without
+      delivery (overdue). Plan uses: units of the accepted lots that the basket demand plan picks before their last pick
+      day, oldest expiry first. Open a despatch advice to see its lots and the UBL document as received.</p>
+
+    <h2>Check a despatch advice</h2>
+    <form id="check" class="card stack" aria-label="Check a despatch advice">
+      <div>
+        <label for="document">UBL 2.x DespatchAdvice (XML)</label>
+        <textarea id="document" rows="8" spellcheck="false" placeholder="Paste the XML here, or choose a file below"></textarea>
+      </div>
+      <div class="inline">
+        <input id="file" type="file" accept=".xml,application/xml,text/xml" aria-label="XML file">
+        <button type="button" id="example" class="secondary">Load an example</button>
+        <button type="submit" id="dry">Check only</button>
+        <button type="button" id="receive" class="secondary">Receive</button>
+      </div>
+    </form>
+    <section id="checked" aria-live="polite"></section>
+  </main>
+  <script src="app.js"></script>
+  <script src="goods-in.js"></script>
+</body>
+</html>

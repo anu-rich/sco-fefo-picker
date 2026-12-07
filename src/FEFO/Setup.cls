@@ -5,13 +5,14 @@ Include %occInclude
 /// <li><method>Activate</method>: run by IPM after the module is compiled (and by the Docker installer
 /// if IPM cannot be installed). Makes sure the REST API is generated from its OpenAPI document, copies
 /// the web, Python, KPI and data files, creates the web application, enables Analytics on the
-/// namespace's CSP application, loads the contest dataset, loads the IRIS BI dashboard and schedules
-/// the as-of refresh task. Running it again is harmless.</li>
+/// namespace's CSP application, downloads the contest dataset from its pinned commit (SHA-256 checked)
+/// and loads it, receives the suppliers' despatch advices of data/own/, loads the IRIS BI dashboard and
+/// schedules the as-of refresh task. Running it again is harmless.</li>
 /// <li><method>FinishInstall</method>: builds the cubes after zpm "load" has committed the install
 /// (zpm runs Activate inside a transaction).</li>
 /// <li><method>AfterStart</method>: run by the container each time it starts. Applies AS_OF_DATE,
 /// deploys the Business KPIs through SCO's Analytics API and raises the SCO issues for lots at expiry
-/// risk, then marks the container ready.</li>
+/// risk and for incoming lots to refuse, then marks the container ready.</li>
 /// <li><method>RunTests</method>: the ObjectScript unit tests, for people and CI.</li>
 /// <li><method>Verify</method>: checks an installation, one line per check.</li>
 /// </ul>
@@ -53,7 +54,13 @@ ClassMethod Activate(root As %String = "", verbose As %Boolean = 1) As %Status
 		do ..Step("Analytics enabled on /csp/"_$zconvert($namespace, "L"), ..EnableAnalytics(), verbose)
 		set loadedNow = 0
 		if verbose write "Transaction level: ", $tlevel, !
-		do ..Step("Contest dataset", ##class(FEFO.Data.Loader).Load(, .loadedNow, verbose), verbose)
+		if ..DemoData() {
+			do ..Step("Contest dataset downloaded from its pinned commit, SHA-256 checked", ##class(FEFO.Data.Contest).Fetch(root, verbose), verbose)
+			do ..Step("Contest dataset", ##class(FEFO.Data.Loader).Load(, .loadedNow, verbose), verbose)
+			do ..Step("Despatch advices received (data/own/despatch-advices)", ##class(FEFO.Inbound.GoodsIn).ReceiveFolder(..Home()_"data/own/despatch-advices/", verbose), verbose)
+		} elseif verbose {
+			write "SC_Data already holds this instance's own data: the demo data (the contest dataset and the despatch advices of data/own/) is left out", !
+		}
 		set ^FEFO.Config("finish") = $select(loadedNow:"scoCubes ", 1:"")_"cubes"
 		if $tlevel {
 			// zpm "load" runs this step inside a transaction. SCO's per-minute task synchronizes cubes over
@@ -103,6 +110,13 @@ ClassMethod AfterStart() As %Status
 			write "SCO issues for lots at expiry risk: OK (", issues.lotsAtRisk, " lots at risk; opened ", issues.opened, ", updated ", issues.updated, ", unchanged ", issues.unchanged, ", closed ", issues.closed, ")", !
 		} else {
 			write "SCO issues for lots at expiry risk: FAILED ", $system.Status.GetErrorText(issueStatus), !
+		}
+		set inbound = ""
+		set inboundStatus = ##class(FEFO.Inbound.Issues).Sync(0, .inbound)
+		if $$$ISOK(inboundStatus) {
+			write "SCO issues for incoming lots to refuse: OK (", inbound.refusedLots, " lots; opened ", inbound.opened, ", updated ", inbound.updated, ", unchanged ", inbound.unchanged, ", closed ", inbound.closed, ")", !
+		} else {
+			write "SCO issues for incoming lots to refuse: FAILED ", $system.Status.GetErrorText(inboundStatus), !
 		}
 		if '..IPMRegistered() write "WARNING: the module ", ..#APPNAME, " is NOT registered with IPM (see the image build log); FEFO.Test.IPMTest fails", !
 		set ^FEFO.State("ready") = $zdatetime($horolog, 3)
@@ -208,6 +222,13 @@ ClassMethod Verify() As %Status
 	set lotsAtRisk = "", detail = ""
 	try { set lotsAtRisk = ##class(FEFO.Risk.Simulation).Run().summary.lotsAtRisk } catch ex { set detail = ex.DisplayString() }
 	do ..Check("expiry risk simulation (Embedded Python)", lotsAtRisk > 0, $select(detail '= "":detail, 1:lotsAtRisk_" lots at risk"), .failed)
+	// despatch advices of the own dataset
+	set advices = -1
+	try {
+		set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) AS n FROM FEFO_Data.DespatchAdvice")
+		if rs.%Next() set advices = rs.%Get("n")
+	} catch {}
+	do ..Check("despatch advices received", advices > 0, advices_" documents", .failed)
 	// IRIS BI dashboard
 	// informational: the dashboard is not needed by the API
 	set item = "", detail = ""
@@ -255,6 +276,15 @@ ClassMethod LoadDashboards(dir As %String, verbose As %Boolean = 1) As %Status
 	quit sc
 }
 
+/// True when the demo data belongs in this namespace: SC_Data has no products and no inventory yet, or this
+/// module loaded the contest dataset before. An SCO instance with its own data keeps it, and the module works
+/// on that data.
+ClassMethod DemoData() As %Boolean
+{
+	if $get(^FEFO.Config("dataset")) '= "" quit 1
+	quit (##class(FEFO.Data.Loader).Count("Product") <= 0) && (##class(FEFO.Data.Loader).Count("ProductInventory") <= 0)
+}
+
 /// True when IPM is installed and knows this module (the image build loads it with zpm "load").
 ClassMethod IPMRegistered() As %Boolean
 {
@@ -271,16 +301,18 @@ ClassMethod IPMInstalled() As %Boolean [ Private ]
 	quit ##class(%Dictionary.CompiledClass).%ExistsId("%IPM.Main")
 }
 
-/// Copy web/, python/, kpi/ and data/contest/ from the source folder to <method>Home</method>.
+/// Copy web/, python/, kpi/, data/own/ and data/contest/ (the manifest; the dataset itself is downloaded by
+/// <class>FEFO.Data.Contest</class> into the same folder, which is therefore not emptied) from the source folder
+/// to <method>Home</method>.
 ClassMethod CopyFiles(root As %String) As %Status
 {
 	set home = ..Home()
-	for dir = "web", "python", "kpi", "data/contest" {
+	for dir = "web", "python", "kpi", "data/own", "data/contest" {
 		set from = ##class(%File).NormalizeDirectory(root_dir)
 		set to = ##class(%File).NormalizeDirectory(home_dir)
 		if (from = to) || '##class(%File).DirectoryExists(from) continue
-		do ##class(%File).RemoveDirectoryTree(to)
-		if '##class(%File).CreateDirectoryChain(to) return $$$ERROR($$$GeneralError, "Cannot create "_to)
+		if dir '= "data/contest" do ##class(%File).RemoveDirectoryTree(to)
+		if '##class(%File).DirectoryExists(to) && '##class(%File).CreateDirectoryChain(to) return $$$ERROR($$$GeneralError, "Cannot create "_to)
 		if '##class(%File).CopyDir(from, to, 1) return $$$ERROR($$$GeneralError, "Cannot copy "_from_" to "_to)
 	}
 	quit $$$OK
@@ -402,7 +434,7 @@ ClassMethod ScheduleTask() As %Status
 	if ..FindTask() '= "" quit $$$OK
 	set task = ##class(%SYS.Task).%New()
 	set task.Name = ##class(FEFO.Task.AsOfRefresh).#TaskName
-	set task.Description = "Rebuilds the as-of cubes when the as-of date is 'today' and syncs the SCO issues for lots at expiry risk"
+	set task.Description = "Rebuilds the as-of cubes when the as-of date is 'today' and syncs the SCO issues for lots at expiry risk and lots on the way to refuse"
 	set task.NameSpace = $namespace
 	set task.TaskClass = "FEFO.Task.AsOfRefresh"
 	set task.TimePeriod = 0

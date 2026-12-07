@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DespatchAdvice xmlns="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:ID>DA-20261206-cbe56f78</cbc:ID>
+  <cbc:UUID>1d9161f5-ba69-5a3e-a9d2-68638d93c88e</cbc:UUID>
+  <cbc:IssueDate>2026-12-06</cbc:IssueDate>
+  <cbc:IssueTime>09:00:00</cbc:IssueTime>
+  <cbc:Note>Generated test data for FEFO Picker: shipment, orders, products and quantities come from the contest dataset; lot numbers, manufacture and expiry dates are synthetic.</cbc:Note>
+  <cbc:LineCountNumeric>5</cbc:LineCountNumeric>
+  <cac:OrderReference>
+    <cbc:ID>01ac1c54-93bf-4164-8cdc-500647159ff0</cbc:ID>
+  </cac:OrderReference>
+  <cac:DespatchSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>SUP-0004</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>Harvest Hollow Nut Co.</cbc:Name>
+      </cac:PartyName>
+    </cac:Party>
+  </cac:DespatchSupplierParty>
+  <cac:DeliveryCustomerParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>LOC-WARE-001</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>CrunchCo Distribution Center</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1500 Sweetwater Rd</cbc:StreetName>
+        <cbc:CityName>Harrisburg</cbc:CityName>
+        <cbc:PostalZone>17111</cbc:PostalZone>
+        <cbc:CountrySubentity>PA</cbc:CountrySubentity>
+        <cac:Country>
+          <cbc:IdentificationCode>US</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+    </cac:Party>
+  </cac:DeliveryCustomerParty>
+  <cac:Shipment>
+    <cbc:ID>cbe56f78-404e-4c9c-9dae-1df0fc329629</cbc:ID>
+    <cac:Delivery>
+      <cac:RequestedDeliveryPeriod>
+        <cbc:EndDate>2026-12-11</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:RequestedDeliveryPeriod>
+      <cac:PromisedDeliveryPeriod>
+        <cbc:EndDate>2026-12-11</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:PromisedDeliveryPeriod>
+      <cac:EstimatedDeliveryPeriod>
+        <cbc:EndDate>2026-12-08</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:EstimatedDeliveryPeriod>
+      <cac:CarrierParty>
+        <cac:PartyIdentification>
+          <cbc:ID>CAR001</cbc:ID>
+        </cac:PartyIdentification>
+        <cac:PartyName>
+          <cbc:Name>UPS</cbc:Name>
+        </cac:PartyName>
+      </cac:CarrierParty>
+      <cac:Despatch>
+        <cbc:ActualDespatchDate>2026-12-06</cbc:ActualDespatchDate>
+        <cbc:ActualDespatchTime>09:00:00</cbc:ActualDespatchTime>
+      </cac:Despatch>
+    </cac:Delivery>
+  </cac:Shipment>
+  <cac:DespatchLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">203</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>10</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>01ac1c54-93bf-4164-8cdc-500647159ff0</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Mixed Holiday Nuts (16 oz)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART012</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-11-30</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26113024</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-05-29</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">107</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>10</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>01ac1c54-93bf-4164-8cdc-500647159ff0</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Mixed Holiday Nuts (16 oz)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART012</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-03</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120312</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-06-15</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>3</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">101</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>20</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>01ac1c54-93bf-4164-8cdc-500647159ff0</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Candy Canes (12 ct)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART001</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-05</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120545</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-01-02</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>4</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">109</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>20</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>01ac1c54-93bf-4164-8cdc-500647159ff0</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Candy Canes (12 ct)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART001</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-03</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120339</cbc:LotNumberID>
+          <cbc:ExpiryDate>2028-04-24</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>5</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">260</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>30</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>01ac1c54-93bf-4164-8cdc-500647159ff0</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Gingerbread House Kit</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART005</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-05</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120513</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-03-14</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+</DespatchAdvice>

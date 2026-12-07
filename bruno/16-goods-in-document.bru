@@ -1,0 +1,31 @@
+meta {
+  name: Goods in - the UBL document as received
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/despatch-advices/DA-20261210-f4d42743/document
+  body: none
+  auth: basic
+}
+
+headers {
+  Accept: application/xml
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Goods in: the UBL document as received", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("content-type")).to.contain("application/xml");
+  });
+}
+
+docs {
+  The stored OASIS UBL 2.1 DespatchAdvice.
+}

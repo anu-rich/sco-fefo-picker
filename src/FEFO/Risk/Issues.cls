@@ -9,7 +9,8 @@ Include %occInclude
 /// <li>a lot whose suggestion or severity changed: <code>PATCH /api/SC/scdata/v1/issues/{uid}</code>;</li>
 /// <li>a lot no longer at risk: <code>POST /api/SC/scbi/v1/closeissue/{uid}</code>.</li>
 /// </ul>
-/// The risk is the simulation for the as-of setting with the standard 21-day rule; the same result refreshes
+/// The risk is the simulation for the as-of setting with the standard 21-day rule, incoming supply included
+/// (the accepted lots of the suppliers' despatch advices); the same result refreshes
 /// <class>FEFO.Data.LotRisk</class> and the cube FEFOLotRisk behind the SCO KPIs. Running the sync again
 /// changes nothing; it runs at every container start, after every change of the as-of date and on
 /// <code>POST /api/v1/expiry-risk/issues</code>. Issue uids are FEFO-&lt;first 8 characters of the lot id&gt;-&lt;n&gt;.
@@ -28,7 +29,7 @@ ClassMethod Sync(dryRun As %Boolean = 0, Output result As %DynamicObject) As %St
 	if '$test quit $$$ERROR($$$GeneralError, "Another issue sync is still running")
 	try {
 		set asOf = ##class(FEFO.AsOf).Date(), minDays = ##class(FEFO.Core.Inventory).#MINSHELFLIFEDAYS
-		set risk = ##class(FEFO.Risk.Simulation).Run(asOf, minDays, "", 1)
+		set risk = ##class(FEFO.Risk.Simulation).Run(asOf, minDays, "", 1, 1)
 		// the risk table and its cube (the SCO KPIs on the simulation) follow the same result
 		set tableStatus = $select(dryRun:$$$OK, 1:##class(FEFO.Data.LotRisk).Refresh(risk))
 		set iter = risk.lots.%GetIterator()
@@ -140,14 +141,15 @@ ClassMethod Existing(Output open, Output lastNumber) As %Status
 	quit sc
 }
 
-/// Raise the issue for a lot. If SCO refuses the uid (for example because an older issue already has it),
-/// the next number is tried; <var>uid</var> returns the one used.
-ClassMethod Create(ByRef uid As %String, lotId As %String, description As %String, severity As %Integer) As %Status
+/// Raise the issue for a lot (or, with <var>trigger</var> and <var>impactedType</var>, any other SCO object). If
+/// SCO refuses the uid (for example because an older issue already has it), the next number is tried;
+/// <var>uid</var> returns the one used.
+ClassMethod Create(ByRef uid As %String, lotId As %String, description As %String, severity As %Integer, trigger As %String = "FEFOExpiryRisk", impactedType As %String = "ProductInventory") As %Status
 {
 	set sc = $$$OK
 	for attempt = 1:1:3 {
-		set issue = {"uid":(uid), "description":(description), "triggerType":"API", "triggerObjectId":(..#TRIGGER),
-			"impactedObjectType":"ProductInventory", "impactedObjectId":(lotId), "severity":(severity), "status":"open"}
+		set issue = {"uid":(uid), "description":(description), "triggerType":"API", "triggerObjectId":(trigger),
+			"impactedObjectType":(impactedType), "impactedObjectId":(lotId), "severity":(severity), "status":"open"}
 		set sc = ..Expect("POST", ##class(FEFO.Util.SCORest).Prefix()_"/scdata/v1/issues", issue.%ToJSON(), "200,201")
 		quit:$$$ISOK(sc)
 		set uid = $piece(uid, "-", 1, *-1)_"-"_($piece(uid, "-", *) + 1)
@@ -156,13 +158,13 @@ ClassMethod Create(ByRef uid As %String, lotId As %String, description As %Strin
 }
 
 /// Change the description and severity of an open issue (PATCH; PUT with the whole issue if PATCH is refused).
-ClassMethod Update(uid As %String, description As %String, severity As %Integer, lotId As %String = "") As %Status
+ClassMethod Update(uid As %String, description As %String, severity As %Integer, lotId As %String = "", trigger As %String = "FEFOExpiryRisk", impactedType As %String = "ProductInventory") As %Status
 {
 	set path = ##class(FEFO.Util.SCORest).Prefix()_"/scdata/v1/issues/"_$zconvert(uid, "O", "URL")
 	set sc = ..Expect("PATCH", path, {"description":(description), "severity":(severity)}.%ToJSON(), "200,204")
 	if $$$ISOK(sc) || (lotId = "") quit sc
-	set issue = {"uid":(uid), "description":(description), "triggerType":"API", "triggerObjectId":(..#TRIGGER),
-		"impactedObjectType":"ProductInventory", "impactedObjectId":(lotId), "severity":(severity), "status":"open"}
+	set issue = {"uid":(uid), "description":(description), "triggerType":"API", "triggerObjectId":(trigger),
+		"impactedObjectType":(impactedType), "impactedObjectId":(lotId), "severity":(severity), "status":"open"}
 	quit ..Expect("PUT", path, issue.%ToJSON(), "200,201,204")
 }
 

@@ -1,5 +1,6 @@
-"""FEFO Picker through its REST API, as a client would use it, against the oracle (tests/py/fefo_oracle.py),
-which computes the same answers straight from the contest CSV files.
+"""FEFO Picker through its REST API, as a client would use it, against the oracle (tests/py/fefo_oracle.py and
+tests/py/ubl_oracle.py), which computes the same answers straight from the contest CSV files and the despatch
+advices of data/own/.
 
     python3 -m unittest discover -s tests/py -v
 """
@@ -7,6 +8,7 @@ import unittest
 import urllib.parse
 
 import fefo_oracle as oracle
+import ubl_oracle
 from fefo_client import API, APP, SCO, all_pages, call, document, get, problems, response_schema
 
 AS_OF = '2026-12-11'
@@ -15,8 +17,8 @@ PARTS = sorted({lot['product'] for lot in oracle.lots()})
 
 
 def risk_lots(as_of, min_days=21, factor=1.0):
-    """{lot id: oracle entry} for the lots at risk."""
-    result = oracle.simulate(as_of, min_days, None, factor)
+    """{lot id: oracle entry} for the lots in stock at risk, the accepted lots on the way counted as supply."""
+    result = oracle.simulate(as_of, min_days, None, factor, ubl_oracle.incoming(as_of, min_days))
     return {k: v for k, v in result['lots'].items() if v['reason']}, result
 
 
@@ -170,24 +172,25 @@ class ExpiryRiskTest(unittest.TestCase):
             first = want['firstShortageDate'].isoformat() if want['firstShortageDate'] else None
             self.assertEqual((got[part]['demand'], got[part]['shortage'], got[part]['firstShortageDate'], got[part]['atRisk']),
                              (want['demand'], want['shortage'], first, want['atRisk']), part)
+            self.assertEqual((got[part]['incomingUnits'], got[part]['incomingAtRisk']), (want['incoming'], want['incomingAtRisk']), part)
 
     def test_the_numbers_sam_sees(self):
         status, _, body = get('/expiry-risk', limit=1)
         self.assertEqual(status, 200, body)
         summary = body['summary']
-        self.assertEqual((summary['lotsAtRisk'], summary['unitsAtRisk']), (97, 105721))
-        self.assertEqual(summary['byReason']['notUsedInTime'], {'lots': 35, 'units': 36061})
+        self.assertEqual((summary['lotsAtRisk'], summary['unitsAtRisk']), (98, 106808))
+        self.assertEqual(summary['byReason']['notUsedInTime'], {'lots': 36, 'units': 37148})
 
     def test_pagination(self):
         status, headers, body = get('/expiry-risk', limit=10)
         self.assertEqual(status, 200, body)
         self.assertEqual(len(body['items']), 10)
-        self.assertEqual(body['page'], {'limit': 10, 'offset': 0, 'total': 97, 'nextOffset': 10})
+        self.assertEqual(body['page'], {'limit': 10, 'offset': 0, 'total': 98, 'nextOffset': 10})
         link = headers.get('Link') or ''
         self.assertIn('rel="next"', link)
         self.assertIn('offset=10', link)
         status, headers, body = get('/expiry-risk', limit=10, offset=90)
-        self.assertEqual(len(body['items']), 7)
+        self.assertEqual(len(body['items']), 8)
         self.assertIsNone(body['page']['nextOffset'])
         self.assertIsNone(headers.get('Link'))
 
@@ -283,7 +286,7 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(doc['swagger'], '2.0')
         self.assertEqual(doc['basePath'], '/fefo/api/v1')
         operations = [(p, m) for p, item in doc['paths'].items() for m in item]
-        self.assertEqual(len(operations), 15)
+        self.assertEqual(len(operations), 20)
         self.assertNotIn('x-ISC_DispatchParent', doc['info'])
 
     def test_answers_follow_the_contract(self):
@@ -305,6 +308,8 @@ class ContractTest(unittest.TestCase):
             ('GET', '/as-of', '/as-of', None, 200),
             ('GET', '/dataset', '/dataset', None, 200),
             ('GET', '/python', '/python', None, 200),
+            ('GET', '/despatch-advices', '/despatch-advices?verdict=refuse', None, 200),
+            ('GET', '/expiry-risk', '/expiry-risk?incoming=false&limit=5', None, 200),
         ]
         for method, template, path, body, expected in requests:
             with self.subTest(path=path):
@@ -429,7 +434,8 @@ class InstallTest(unittest.TestCase):
 class PagesTest(unittest.TestCase):
 
     def test_pages(self):
-        for name in ('', 'index.html', 'picker.html', 'risk.html', 'api.html', 'app.js', 'picker.js', 'risk.js', 'api.js', 'style.css'):
+        for name in ('', 'index.html', 'picker.html', 'risk.html', 'goods-in.html', 'api.html', 'app.js', 'picker.js', 'risk.js',
+                     'goods-in.js', 'api.js', 'style.css', 'despatch-advice-example.xml'):
             with self.subTest(page=name):
                 status, headers, body = call('GET', APP + '/ui/' + name)
                 self.assertEqual(status, 200)
@@ -437,8 +443,16 @@ class PagesTest(unittest.TestCase):
                     self.assertIn('text/html', headers.get('Content-Type', ''))
                     self.assertIn('<title>', body)
 
+    def test_automatic_api_documentation(self):
+        for path in ('/docs', '/docs/'):
+            status, headers, body = call('GET', API + path, headers={'Accept': 'text/html'})
+            self.assertEqual(status, 200, body)
+            self.assertIn('text/html', headers.get('Content-Type', ''))
+            self.assertIn('window.FEFO_SPEC_URL = "/fefo/api/v1/openapi.json"', body)
+            self.assertIn('<title>FEFO Picker API: API documentation</title>', body)
+
     def test_short_links(self):
-        for short, target in (('pick', 'ui/picker.html'), ('risk', 'ui/risk.html'), ('api', 'ui/api.html')):
+        for short, target in (('pick', 'ui/picker.html'), ('risk', 'ui/risk.html'), ('goods-in', 'ui/goods-in.html'), ('api', 'ui/api.html')):
             status, headers, _ = call('GET', APP + '/' + short, follow=False)
             self.assertEqual(status, 302)
             self.assertTrue(urllib.parse.urlparse(headers.get('Location')).path.endswith(target), headers.get('Location'))

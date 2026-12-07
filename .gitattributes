@@ -3,8 +3,6 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
-# The contest CSV files are kept byte for byte as published (CRLF line endings).
-data/contest/*.csv -text
 # Files copied from other repositories are kept byte for byte as published (CRLF line endings).
 docker/webgateway/CSP.conf -text
 docker/webgateway/CSP.ini -text

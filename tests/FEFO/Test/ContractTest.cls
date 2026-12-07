@@ -18,7 +18,7 @@ Method TestDocumentAndImplementationMatch()
 			do $$$AssertTrue(##class(%Dictionary.CompiledMethod).%ExistsId("FEFO.API.disp||"_op.operationId), $zconvert(verb, "U")_" "_path_": the generated FEFO.API.disp routes "_op.operationId)
 		}
 	}
-	do $$$AssertEquals(operations, 15, "15 operations")
+	do $$$AssertEquals(operations, 20, "20 operations")
 }
 
 Method TestDispatchClassIsGeneratedWithTheContractChecks()
@@ -26,6 +26,9 @@ Method TestDispatchClassIsGeneratedWithTheContractChecks()
 	set disp = ##class(%Dictionary.CompiledClass).%OpenId("FEFO.API.disp", 0)
 	do $$$AssertTrue($isobject(disp), "FEFO.API.disp exists")
 	do $$$AssertTrue($isobject(disp) && (disp.Super [ "FEFO.API.DispatchBase"), "it extends FEFO.API.DispatchBase (info.x-ISC_DispatchParent)")
+	// the base finds the specification of whichever generated class it runs in, for /docs, /openapi.json and the checks
+	do $$$AssertEquals(##class(FEFO.API.disp).SpecificationClassName(), "FEFO.API.spec")
+	do $$$AssertEquals(##class(FEFO.API.Contract).Document("FEFO.API.spec").info.title, "FEFO Picker API")
 }
 
 Method TestRouting()
@@ -43,6 +46,25 @@ Method TestRouting()
 	do $$$AssertEquals(op.operationId, "getOpenAPI")
 	set op = ##class(FEFO.API.Contract).Match(doc, "GET", "/openapiXjson", .values, .allow)
 	do $$$AssertEquals(op, "", "the dot is literal")
+	set op = ##class(FEFO.API.Contract).Match(doc, "GET", "/despatch-advices/DA-20261210-f4d42743/document", .values, .allow)
+	do $$$AssertEquals(op.operationId_" "_values.id, "getDespatchAdviceDocument DA-20261210-f4d42743")
+	set op = ##class(FEFO.API.Contract).Match(doc, "DELETE", "/despatch-advices/DA-1", .values, .allow)
+	do $$$AssertEquals(op.operationId, "deleteDespatchAdvice")
+	set op = ##class(FEFO.API.Contract).Match(doc, "PUT", "/despatch-advices/DA-1", .values, .allow)
+	do $$$AssertEquals(allow, "GET, DELETE", "405 with Allow: GET, DELETE")
+}
+
+/// Each operation's media types: XML in for POST /despatch-advices, XML out for the stored document, JSON elsewhere.
+Method TestMediaTypes()
+{
+	set doc = ##class(FEFO.API.Contract).Document()
+	set receive = doc.paths.%Get("/despatch-advices").post
+	do $$$AssertEquals($listtostring(##class(FEFO.API.Contract).MediaTypes(doc, receive, "consumes")), "application/xml,text/xml")
+	do $$$AssertEquals($listtostring(##class(FEFO.API.Contract).MediaTypes(doc, receive, "produces")), "application/json")
+	set document = doc.paths.%Get("/despatch-advices/{id}/document").get
+	do $$$AssertEquals($listtostring(##class(FEFO.API.Contract).MediaTypes(doc, document, "produces")), "application/xml")
+	set plan = doc.paths.%Get("/pick-plans").post
+	do $$$AssertEquals($listtostring(##class(FEFO.API.Contract).MediaTypes(doc, plan, "consumes")), "application/json")
 }
 
 Method TestParameterChecks()

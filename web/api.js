@@ -43,11 +43,21 @@
   function operation(path, verb, op) {
     const params = (op.parameters || []).filter((p) => p.in !== 'body');
     const body = (op.parameters || []).find((p) => p.in === 'body');
+    const consumes = (op.consumes || doc.consumes || ['application/json'])[0];
+    const produces = (op.produces || doc.produces || ['application/json'])[0];
     let out = '<details class="op"><summary><span class="verb ' + verb + '">' + verb.toUpperCase() + '</span><span class="path">' + html(path) +
       '</span><span class="hint">' + html(op.summary || '') + '</span></summary><div class="body">';
     if (op.description) out += '<p class="hint">' + html(op.description) + '</p>';
-    out += '<form class="stack" data-path="' + html(path) + '" data-verb="' + verb + '">' + params.map((p) => field(op.operationId, p)).join('');
-    if (body) out += '<div><label>Body (application/json)</label><textarea rows="6" spellcheck="false">' + html(JSON.stringify(example(body.schema), null, 2)) + '</textarea></div>';
+    out += '<form class="stack" data-path="' + html(path) + '" data-verb="' + verb + '" data-consumes="' + html(consumes) + '" data-produces="' + html(produces) + '">' +
+      params.map((p) => field(op.operationId, p)).join('');
+    if (body) {
+      // a JSON body starts from the schema's example; another body (the UBL document) from the file the schema names
+      const schema = resolve(body.schema) || {};
+      const url = schema['x-fefo-example-url'];
+      const text = consumes === 'application/json' ? JSON.stringify(example(body.schema), null, 2) : '';
+      out += '<div><label>Body (' + html(consumes) + ')</label><textarea rows="' + (url ? 12 : 6) + '" spellcheck="false"' +
+        (url ? ' data-example-url="' + html(new URL(url, window.location.origin + doc.basePath + '/').pathname) + '"' : '') + '>' + html(text) + '</textarea></div>';
+    }
     out += '<button type="submit">Send</button><div class="answer"></div></form></div></details>';
     return out;
   }
@@ -63,14 +73,20 @@
       else query.set(input.dataset.name, value);
     }
     const url = doc.basePath + path + (query.toString() ? '?' + query : '');
-    const init = { method: verb, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+    const consumes = form.dataset.consumes, produces = form.dataset.produces;
+    const init = { method: verb, credentials: 'same-origin', headers: { Accept: produces } };
     const textarea = form.querySelector('textarea');
     let curl = 'curl -u superuser:SYS';
     if (verb !== 'GET') curl += ' -X ' + verb;
+    if (produces !== 'application/json') curl += " -H 'Accept: " + produces + "'";
     if (textarea) {
       init.body = textarea.value;
-      init.headers['Content-Type'] = 'application/json';
-      curl += " -H 'Content-Type: application/json' -d '" + textarea.value.replace(/\s+/g, ' ').replace(/'/g, "'\\''") + "'";
+      init.headers['Content-Type'] = consumes;
+      if (consumes === 'application/json') {
+        curl += " -H 'Content-Type: application/json' -d '" + textarea.value.replace(/\s+/g, ' ').replace(/'/g, "'\\''") + "'";
+      } else {
+        curl += " -H 'Content-Type: " + consumes + "' --data-binary @despatch-advice.xml";
+      }
     }
     curl += " '" + window.location.origin + url + "'";
     const answer = form.querySelector('.answer');
@@ -89,7 +105,14 @@
   async function start() {
     FEFO.asOfChip();
     try {
-      doc = await FEFO.api('openapi.json');
+      // the /docs page of an API built on FEFO.API.DispatchBase names its own document; else FEFO Picker's
+      if (window.FEFO_SPEC_URL) {
+        const response = await fetch(window.FEFO_SPEC_URL, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error(response.status + ' ' + response.statusText + ' for ' + window.FEFO_SPEC_URL);
+        doc = await response.json();
+      } else {
+        doc = await FEFO.api('openapi.json');
+      }
     } catch (e) {
       $('ops').textContent = '';
       showError('error', e);
@@ -106,6 +129,9 @@
     const order = (doc.tags || []).map((t) => t.name);
     $('ops').innerHTML = Object.keys(byTag).sort((a, b) => order.indexOf(a) - order.indexOf(b))
       .map((tag) => '<h2>' + html(tag) + '</h2>' + byTag[tag].join('')).join('');
+    for (const area of document.querySelectorAll('textarea[data-example-url]')) {
+      fetch(area.dataset.exampleUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.text() : '')).then((t) => { area.value = t; });
+    }
     $('ops').addEventListener('submit', (event) => {
       event.preventDefault();
       send(event.target).catch((e) => { event.target.querySelector('.answer').textContent = String(e); });

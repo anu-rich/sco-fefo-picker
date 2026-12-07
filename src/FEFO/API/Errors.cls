@@ -11,7 +11,7 @@ Class FEFO.API.Errors
 ClassMethod StatusLine(status As %Integer) As %String
 {
 	set status = +status
-	quit status_" "_$case(status, 400:"Bad Request", 401:"Unauthorized", 403:"Forbidden", 404:"Not Found",
+	quit status_" "_$case(status, 200:"OK", 201:"Created", 204:"No Content", 400:"Bad Request", 401:"Unauthorized", 403:"Forbidden", 404:"Not Found",
 		405:"Method Not Allowed", 406:"Not Acceptable", 409:"Conflict", 415:"Unsupported Media Type",
 		422:"Unprocessable Entity", 500:"Internal Server Error", 502:"Bad Gateway", 503:"Service Unavailable",
 		:"Error")

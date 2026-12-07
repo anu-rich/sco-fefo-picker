@@ -1,0 +1,28 @@
+meta {
+  name: Goods in - the despatch advices with a lot to refuse
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/despatch-advices?verdict=refuse&limit=50
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Goods in: the despatch advices with a lot to refuse", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().summary.advices).to.equal(110);
+    expect(res.getBody().summary.refusedLots).to.equal(17);
+  });
+}
+
+docs {
+  Every received UBL despatch advice, checked lot by lot against the 21-day rule at its expected arrival.
+}

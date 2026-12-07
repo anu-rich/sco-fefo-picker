@@ -1,0 +1,69 @@
+name: video
+
+# Manual: install as the README says, then record Sam's Monday morning in the application's own pages with
+# headless Chromium (.github/scripts/video.py) and upload it as the artifact demo-video: H.264 mp4, 1280x720,
+# no audio, captions drawn on the pages, under 5 minutes and at most 9 MB.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video
+  cancel-in-progress: true
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install, exactly as the README says
+        run: bash .github/scripts/readme-steps.sh install
+
+      - name: Headless Chromium and ffmpeg
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pw"
+          "$RUNNER_TEMP/pw/bin/pip" install -q playwright==1.49.1
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/pw-install.log"; exit 1; }
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          ffmpeg -hide_banner -version | head -n 1
+
+      - name: Record
+        run: |
+          mkdir -p "$RUNNER_TEMP/video"
+          "$RUNNER_TEMP/pw/bin/python" .github/scripts/video.py http://localhost:52773 superuser SYS "$RUNNER_TEMP/video"
+
+      - name: Encode (H.264, 1280x720, no audio) and check length and size
+        run: |
+          cd "$RUNNER_TEMP/video"
+          mkdir -p out frames
+          ffmpeg -hide_banner -loglevel error -y -i raw.webm -an -vf "fps=12,scale=1280:720:flags=lanczos,format=yuv420p" \
+            -c:v libx264 -preset slow -crf 30 -movflags +faststart out/fefo-picker-demo.mp4
+          seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/fefo-picker-demo.mp4)
+          bytes=$(stat -c %s out/fefo-picker-demo.mp4)
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 out/fefo-picker-demo.mp4
+          echo "length ${seconds} s, size ${bytes} bytes"
+          for t in 2 10 25 40 55 70 85 100 115 130 145 160 175; do
+            ffmpeg -hide_banner -loglevel error -y -ss "$t" -i out/fefo-picker-demo.mp4 -frames:v 1 "frames/at-${t}s.png" || true
+          done
+          python3 -c "import sys; s=float('$seconds'); b=int('$bytes'); ok = s < 300 and b <= 9*1024*1024; print('length and size', 'OK' if ok else 'TOO LONG OR TOO LARGE'); sys.exit(0 if ok else 1)"
+
+      - name: Upload the video
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-video
+          path: ${{ runner.temp }}/video/out/fefo-picker-demo.mp4
+          retention-days: 30
+
+      - name: Upload frames for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-video-frames
+          path: ${{ runner.temp }}/video/frames
+          retention-days: 7

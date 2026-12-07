@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DespatchAdvice xmlns="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:ID>DA-20261130-b6eae122</cbc:ID>
+  <cbc:UUID>46111ce1-2b4c-592a-ae95-b7e9dc9af788</cbc:UUID>
+  <cbc:IssueDate>2026-11-30</cbc:IssueDate>
+  <cbc:IssueTime>09:00:00</cbc:IssueTime>
+  <cbc:Note>Generated test data for FEFO Picker: shipment, orders, products and quantities come from the contest dataset; lot numbers, manufacture and expiry dates are synthetic.</cbc:Note>
+  <cbc:LineCountNumeric>3</cbc:LineCountNumeric>
+  <cac:OrderReference>
+    <cbc:ID>d05abebe-11bd-4bb6-82af-dadfebcb5f95</cbc:ID>
+  </cac:OrderReference>
+  <cac:DespatchSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>SUP-0002</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>Golden Oven Bakery</cbc:Name>
+      </cac:PartyName>
+    </cac:Party>
+  </cac:DespatchSupplierParty>
+  <cac:DeliveryCustomerParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>LOC-WARE-001</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>CrunchCo Distribution Center</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1500 Sweetwater Rd</cbc:StreetName>
+        <cbc:CityName>Harrisburg</cbc:CityName>
+        <cbc:PostalZone>17111</cbc:PostalZone>
+        <cbc:CountrySubentity>PA</cbc:CountrySubentity>
+        <cac:Country>
+          <cbc:IdentificationCode>US</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+    </cac:Party>
+  </cac:DeliveryCustomerParty>
+  <cac:Shipment>
+    <cbc:ID>b6eae122-a999-4441-90c8-19e925c10a57</cbc:ID>
+    <cac:Delivery>
+      <cac:RequestedDeliveryPeriod>
+        <cbc:EndDate>2026-12-08</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:RequestedDeliveryPeriod>
+      <cac:PromisedDeliveryPeriod>
+        <cbc:EndDate>2026-12-07</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:PromisedDeliveryPeriod>
+      <cac:EstimatedDeliveryPeriod>
+        <cbc:EndDate>2026-12-04</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:EstimatedDeliveryPeriod>
+      <cac:CarrierParty>
+        <cac:PartyIdentification>
+          <cbc:ID>CAR003</cbc:ID>
+        </cac:PartyIdentification>
+        <cac:PartyName>
+          <cbc:Name>DHL</cbc:Name>
+        </cac:PartyName>
+      </cac:CarrierParty>
+      <cac:Despatch>
+        <cbc:ActualDespatchDate>2026-11-30</cbc:ActualDespatchDate>
+        <cbc:ActualDespatchTime>09:00:00</cbc:ActualDespatchTime>
+      </cac:Despatch>
+    </cac:Delivery>
+  </cac:Shipment>
+  <cac:DespatchLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">450</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>10</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>d05abebe-11bd-4bb6-82af-dadfebcb5f95</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Chocolate Covered Pretzels (8 oz)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART015</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-11-23</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>GOB26112315</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-03-26</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">126</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>20</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>d05abebe-11bd-4bb6-82af-dadfebcb5f95</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Honey Roasted Cashews (8 oz)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART011</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-11-28</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>GOB26112810</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-05-27</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>3</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">64</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>20</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>d05abebe-11bd-4bb6-82af-dadfebcb5f95</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Honey Roasted Cashews (8 oz)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART011</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-11-28</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>GOB26112815</cbc:LotNumberID>
+          <cbc:ExpiryDate>2026-12-29</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+</DespatchAdvice>

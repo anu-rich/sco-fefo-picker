@@ -58,7 +58,7 @@ with sync_playwright() as p:
     def home():
         page = desk.new_page()
         page.goto(base + '/fefo/ui/', wait_until='networkidle')
-        page.wait_for_function("document.getElementById('t-risk').textContent.indexOf('%') > 0", timeout=30000)
+        page.wait_for_function("document.getElementById('t-risk').textContent.indexOf('%') > 0 && document.getElementById('t-refuse').textContent !== '...'", timeout=30000)
         shot(page, 'home')
 
     def risk():
@@ -66,6 +66,13 @@ with sync_playwright() as p:
         page.goto(base + '/fefo/ui/risk.html', wait_until='networkidle')
         page.wait_for_selector('#lots td.mono', timeout=30000)
         shot(page, 'risk')
+
+    def goods_in():
+        page = desk.new_page()
+        page.set_viewport_size({'width': 1360, 'height': 1180})
+        page.goto(base + '/fefo/ui/goods-in.html', wait_until='networkidle')
+        page.wait_for_selector('#refuse td.mono', timeout=60000)
+        shot(page, 'goods-in', full=False)
 
     def console():
         page = desk.new_page()
@@ -86,9 +93,9 @@ with sync_playwright() as p:
         page.wait_for_timeout(8000)
         shot(page, 'dashboard', full=False)
 
-    for name, action in (('picker', picker), ('home', home), ('risk', risk), ('api-console', console), ('dashboard', dashboard)):
+    for name, action in (('picker', picker), ('home', home), ('risk', risk), ('goods-in', goods_in), ('api-console', console), ('dashboard', dashboard)):
         step(name, action)
     browser.close()
 
 print(len(results), 'screenshots')
-sys.exit(0 if len(results) >= 5 else 1)
+sys.exit(0 if len(results) >= 7 else 1)

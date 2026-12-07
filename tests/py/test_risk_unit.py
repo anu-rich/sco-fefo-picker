@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'python'))
 import fefo_risk  # noqa: E402
 import fefo_oracle as oracle  # noqa: E402
+import ubl_oracle  # noqa: E402
 
 
 def rows(name):
@@ -53,6 +54,34 @@ class ContestDataTest(unittest.TestCase):
                             g = next(p for p in app['products'] if p['productId'] == part)
                             first = w['firstShortageDate'].isoformat() if w['firstShortageDate'] else None
                             self.assertEqual((g['demand'], g['shortage'], g['firstShortageDate']), (w['demand'], w['shortage'], first), part)
+
+    def test_agrees_with_the_oracle_with_incoming_supply(self):
+        """The accepted lots of the despatch advices (as the oracle reads them) as incoming supply."""
+        data = contest_rows()
+        for as_of in ('2026-12-11', '2026-12-01', '2026-12-20'):
+            for min_days in (21, 14, 7):
+                for factor in (1.0, 2.0):
+                    with self.subTest(as_of=as_of, min_days=min_days, factor=factor):
+                        arriving = ubl_oracle.incoming(as_of, min_days)
+                        rows = [[lot['id'], lot['site'], lot['product'], lot['quantity'], lot['expires'],
+                                 lot['arrival'].isoformat(), 'L', 'A'] for lot in arriving]
+                        app = fefo_risk.run(*data, as_of, min_days, None, factor, rows)
+                        want = oracle.simulate(as_of, min_days, None, factor, arriving)
+                        got = {lot['lotId']: lot for lot in app['lots']}
+                        for lot_id, w in want['lots'].items():
+                            g = got[lot_id]
+                            self.assertEqual((g['reason'], g['atRisk'], g['usedByPlan']), (w['reason'], w['atRisk'], w['used']), lot_id)
+                        got = {lot['key']: lot for lot in app['incoming']}
+                        self.assertEqual(set(got), set(want['incoming']))
+                        for key, w in want['incoming'].items():
+                            g = got[key]
+                            self.assertEqual((g['reason'], g['atRisk'], g['usedByPlan'], g['arrivalDate']),
+                                             (w['reason'], w['atRisk'], w['used'], w['arrival'].isoformat()), key)
+                        for part, w in want['products'].items():
+                            g = next(p for p in app['products'] if p['productId'] == part)
+                            first = w['firstShortageDate'].isoformat() if w['firstShortageDate'] else None
+                            self.assertEqual((g['demand'], g['shortage'], g['firstShortageDate'], g['incomingUnits']),
+                                             (w['demand'], w['shortage'], first, w['incoming']), part)
 
     def test_suggestions_fit_an_sco_issue(self):
         for min_days in (21, 7):
@@ -107,6 +136,28 @@ class ModelTest(unittest.TestCase):
         self.assertEqual((lot['reason'], lot['atRisk']), ('notUsedInTime', 68))
         self.assertEqual(lot['kits'], ['K1'])
         self.assertNotIn('P2', [p['productId'] for p in result['products']], 'alternate BOM lines are left out')
+
+    def test_incoming_lots_count_from_their_arrival_day(self):
+        lots = [['a', 'S1', 'P1', 10, None, '2027-06-01']]
+        plan = [['S1', 'P1', '2027-01-01', 4, 40]]
+        incoming = [['in-1', 'S1', 'P1', 15, '2027-03-01', '2027-01-03', 'L1', 'DA-1']]
+        result = fefo_risk.run(lots, plan, [], self.PRODUCTS, [], '2027-01-01', incoming_rows=incoming)
+        arriving = result['incoming'][0]
+        # 10 a day: day 1 takes lot a, day 2 is short, from day 3 on the incoming lot (earlier expiry) goes first
+        self.assertEqual((arriving['usedByPlan'], arriving['arrivalDate'], arriving['daysLeftAtArrival']), (15, '2027-01-03', 57))
+        self.assertEqual(next(lot for lot in result['lots'] if lot['lotId'] == 'a')['usedByPlan'], 10)
+        product = result['products'][0]
+        self.assertEqual((product['shortage'], product['firstShortageDate'], product['incomingUnits']), (15, '2027-01-02', 15))
+        self.assertEqual(result['summary']['incoming'], {'lots': 1, 'units': 15, 'usedUnits': 15, 'lotsAtRisk': 0, 'unitsAtRisk': 0})
+
+    def test_an_incoming_lot_not_used_before_its_last_pick_day(self):
+        plan = [['S1', 'P1', '2027-01-01', 10, 10]]
+        incoming = [['in-1', 'S1', 'P1', 50, '2027-01-30', '2027-01-02', 'L1', 'DA-1']]
+        result = fefo_risk.run([], plan, [], self.PRODUCTS, [], '2027-01-01', min_days=21, incoming_rows=incoming)
+        lot = result['incoming'][0]
+        # last pick day Jan 8: the plan takes 1 a day from Jan 2 to Jan 8
+        self.assertEqual((lot['lastPickDate'], lot['usedByPlan'], lot['reason'], lot['atRisk']), ('2027-01-08', 7, 'notUsedInTime', 43))
+        self.assertEqual(result['summary']['lotsInStock'], 0, 'incoming lots are not stock')
 
     def test_advice_is_short_even_for_long_names(self):
         lot = {'id': '12345678-aaaa', 'name': 'A very long product name that goes on and on (24 ct, family pack)',

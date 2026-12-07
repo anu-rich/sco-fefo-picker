@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DespatchAdvice xmlns="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:ID>DA-20261204-311be9a4</cbc:ID>
+  <cbc:UUID>b9a584f7-9723-5c1c-bfb1-cd10fda7e303</cbc:UUID>
+  <cbc:IssueDate>2026-12-04</cbc:IssueDate>
+  <cbc:IssueTime>09:00:00</cbc:IssueTime>
+  <cbc:Note>Generated test data for FEFO Picker: shipment, orders, products and quantities come from the contest dataset; lot numbers, manufacture and expiry dates are synthetic.</cbc:Note>
+  <cbc:LineCountNumeric>3</cbc:LineCountNumeric>
+  <cac:OrderReference>
+    <cbc:ID>558b9f32-4e6e-4752-a08f-b58757439b20</cbc:ID>
+  </cac:OrderReference>
+  <cac:DespatchSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>SUP-0004</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>Harvest Hollow Nut Co.</cbc:Name>
+      </cac:PartyName>
+    </cac:Party>
+  </cac:DespatchSupplierParty>
+  <cac:DeliveryCustomerParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>LOC-WARE-001</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>CrunchCo Distribution Center</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1500 Sweetwater Rd</cbc:StreetName>
+        <cbc:CityName>Harrisburg</cbc:CityName>
+        <cbc:PostalZone>17111</cbc:PostalZone>
+        <cbc:CountrySubentity>PA</cbc:CountrySubentity>
+        <cac:Country>
+          <cbc:IdentificationCode>US</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+    </cac:Party>
+  </cac:DeliveryCustomerParty>
+  <cac:Shipment>
+    <cbc:ID>311be9a4-af9e-48b9-bca2-cd1cd3b9449c</cbc:ID>
+    <cac:Delivery>
+      <cac:RequestedDeliveryPeriod>
+        <cbc:EndDate>2026-12-07</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:RequestedDeliveryPeriod>
+      <cac:PromisedDeliveryPeriod>
+        <cbc:EndDate>2026-12-06</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:PromisedDeliveryPeriod>
+      <cac:EstimatedDeliveryPeriod>
+        <cbc:EndDate>2026-12-07</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:EstimatedDeliveryPeriod>
+      <cac:CarrierParty>
+        <cac:PartyIdentification>
+          <cbc:ID>CAR003</cbc:ID>
+        </cac:PartyIdentification>
+        <cac:PartyName>
+          <cbc:Name>DHL</cbc:Name>
+        </cac:PartyName>
+      </cac:CarrierParty>
+      <cac:Despatch>
+        <cbc:ActualDespatchDate>2026-12-04</cbc:ActualDespatchDate>
+        <cbc:ActualDespatchTime>09:00:00</cbc:ActualDespatchTime>
+      </cac:Despatch>
+    </cac:Delivery>
+  </cac:Shipment>
+  <cac:DespatchLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">110</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>10</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>558b9f32-4e6e-4752-a08f-b58757439b20</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Dark Chocolate Santas</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART008</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-11-29</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26112984</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-05-19</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">220</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>20</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>558b9f32-4e6e-4752-a08f-b58757439b20</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Milk Chocolate Truffles (12 ct)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART007</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-11-28</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26112853</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-01-29</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>3</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">170</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>30</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>558b9f32-4e6e-4752-a08f-b58757439b20</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Peppermint Bark (8 oz)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART002</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-02</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120278</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-05-11</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+</DespatchAdvice>

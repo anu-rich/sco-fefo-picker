@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DespatchAdvice xmlns="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:ID>DA-20261207-5b2b1e26</cbc:ID>
+  <cbc:UUID>6a44d587-ef95-58dd-97bb-fb960fa21d11</cbc:UUID>
+  <cbc:IssueDate>2026-12-07</cbc:IssueDate>
+  <cbc:IssueTime>09:00:00</cbc:IssueTime>
+  <cbc:Note>Generated test data for FEFO Picker: shipment, orders, products and quantities come from the contest dataset; lot numbers, manufacture and expiry dates are synthetic.</cbc:Note>
+  <cbc:LineCountNumeric>2</cbc:LineCountNumeric>
+  <cac:OrderReference>
+    <cbc:ID>c14fb3be-4545-4a4e-bf25-874b26c366c5</cbc:ID>
+  </cac:OrderReference>
+  <cac:DespatchSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>SUP-0004</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>Harvest Hollow Nut Co.</cbc:Name>
+      </cac:PartyName>
+    </cac:Party>
+  </cac:DespatchSupplierParty>
+  <cac:DeliveryCustomerParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID>LOC-WARE-001</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PartyName>
+        <cbc:Name>CrunchCo Distribution Center</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>1500 Sweetwater Rd</cbc:StreetName>
+        <cbc:CityName>Harrisburg</cbc:CityName>
+        <cbc:PostalZone>17111</cbc:PostalZone>
+        <cbc:CountrySubentity>PA</cbc:CountrySubentity>
+        <cac:Country>
+          <cbc:IdentificationCode>US</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+    </cac:Party>
+  </cac:DeliveryCustomerParty>
+  <cac:Shipment>
+    <cbc:ID>5b2b1e26-e10d-48fc-90d2-22e30e4f4551</cbc:ID>
+    <cac:Delivery>
+      <cac:RequestedDeliveryPeriod>
+        <cbc:EndDate>2026-12-14</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:RequestedDeliveryPeriod>
+      <cac:PromisedDeliveryPeriod>
+        <cbc:EndDate>2026-12-16</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:PromisedDeliveryPeriod>
+      <cac:EstimatedDeliveryPeriod>
+        <cbc:EndDate>2026-12-08</cbc:EndDate>
+        <cbc:EndTime>09:00:00</cbc:EndTime>
+      </cac:EstimatedDeliveryPeriod>
+      <cac:CarrierParty>
+        <cac:PartyIdentification>
+          <cbc:ID>CAR002</cbc:ID>
+        </cac:PartyIdentification>
+        <cac:PartyName>
+          <cbc:Name>FedEx</cbc:Name>
+        </cac:PartyName>
+      </cac:CarrierParty>
+      <cac:Despatch>
+        <cbc:ActualDespatchDate>2026-12-07</cbc:ActualDespatchDate>
+        <cbc:ActualDespatchTime>09:00:00</cbc:ActualDespatchTime>
+      </cac:Despatch>
+    </cac:Delivery>
+  </cac:Shipment>
+  <cac:DespatchLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">270</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>10</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>c14fb3be-4545-4a4e-bf25-874b26c366c5</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Butter Sugar Cookies (12 ct)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART003</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-03</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120332</cbc:LotNumberID>
+          <cbc:ExpiryDate>2027-01-27</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+  <cac:DespatchLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:DeliveredQuantity unitCode="EA">280</cbc:DeliveredQuantity>
+    <cac:OrderLineReference>
+      <cbc:LineID>20</cbc:LineID>
+      <cac:OrderReference>
+        <cbc:ID>c14fb3be-4545-4a4e-bf25-874b26c366c5</cbc:ID>
+      </cac:OrderReference>
+    </cac:OrderLineReference>
+    <cac:Item>
+      <cbc:Name>Candy Canes (12 ct)</cbc:Name>
+      <cac:BuyersItemIdentification>
+        <cbc:ID>PART001</cbc:ID>
+      </cac:BuyersItemIdentification>
+      <cac:ItemInstance>
+        <cbc:ManufactureDate>2026-12-04</cbc:ManufactureDate>
+        <cac:LotIdentification>
+          <cbc:LotNumberID>HHN26120421</cbc:LotNumberID>
+          <cbc:ExpiryDate>2028-05-12</cbc:ExpiryDate>
+        </cac:LotIdentification>
+      </cac:ItemInstance>
+    </cac:Item>
+  </cac:DespatchLine>
+</DespatchAdvice>

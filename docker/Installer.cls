@@ -9,11 +9,13 @@ Include %occInclude
 /// into SC, as the IPM installer does by default, every module.xml import ended in ERROR #5770 after
 /// SQLCODE -30 errors (an IPM table not found) from IPM's embedded SQL; installed in %SYS and enabled in
 /// SC, the same version loads the module;</li>
-/// <li>loads this module with <code>zpm "load"</code>, which compiles it and runs its Activate step.
+/// <li>loads this module with <code>zpm "load"</code>, which compiles it and runs its Activate step (the
+/// Activate step downloads the contest dataset from its pinned commit and checks every file's SHA-256).
 /// If IPM cannot be installed (no network to the registry) or <code>zpm "load"</code> fails, it compiles
 /// the sources and runs the same Activate step directly, so the application still works, and prints a
 /// warning, at that point and again at the end of the build, that the module is NOT registered with IPM
-/// (the unit test FEFO.Test.IPMTest then fails);</li>
+/// (the unit test FEFO.Test.IPMTest then fails). When the contest dataset cannot be downloaded, the build
+/// stops at once with the reason: the application cannot work without it;</li>
 /// <li>builds the cubes (FEFO.Setup.FinishInstall) once zpm "load" has committed the install: zpm runs
 /// the install step inside a transaction, and SCO's per-minute task can keep a cube locked over the
 /// uncommitted rows;</li>
@@ -40,6 +42,8 @@ ClassMethod Run(root As %String) As %Status
 			set loaded = $classmethod("%IPM.Main", "Shell", "load "_root_" -v")
 			if $$$ISERR(loaded) {
 				write !, "zpm load failed: ", $system.Status.GetErrorText(loaded), !
+				// without the dataset the application cannot work: stop here, with the reason
+				if $system.Status.GetErrorText(loaded) [ "Contest dataset download failed" $$$ThrowStatus(loaded)
 				set ipm = 0, reason = "zpm ""load"" failed: "_$system.Status.GetErrorText(loaded)
 			}
 		}

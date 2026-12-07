@@ -3,3 +3,7 @@ __pycache__/
 .DS_Store
 .env
 .install-ok
+# The contest dataset is downloaded at setup and by the tests (data/contest/manifest.json), not committed.
+data/contest/*.csv
+data/contest/*.part
+tests/py/.ubl-2.1/

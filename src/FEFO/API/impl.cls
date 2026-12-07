@@ -168,7 +168,7 @@ ClassMethod createPickPlan(body As %DynamicObject) As %DynamicObject
 // ---- Expiry risk ----
 
 /// GET /expiry-risk
-ClassMethod getExpiryRisk(asOf As %String, minShelfLifeDays As %Integer, site As %String, demandFactor As %Numeric, productId As %String, reason As %String, limit As %Integer, offset As %Integer) As %DynamicObject
+ClassMethod getExpiryRisk(asOf As %String, minShelfLifeDays As %Integer, site As %String, demandFactor As %Numeric, incoming As %Boolean, productId As %String, reason As %String, limit As %Integer, offset As %Integer) As %DynamicObject
 {
 	try {
 		set risk = ..Risk(.standard)
@@ -196,7 +196,7 @@ ClassMethod getExpiryRisk(asOf As %String, minShelfLifeDays As %Integer, site As
 }
 
 /// GET /expiry-risk/products
-ClassMethod getExpiryRiskByProduct(asOf As %String, minShelfLifeDays As %Integer, site As %String, demandFactor As %Numeric, limit As %Integer, offset As %Integer) As %DynamicObject
+ClassMethod getExpiryRiskByProduct(asOf As %String, minShelfLifeDays As %Integer, site As %String, demandFactor As %Numeric, incoming As %Boolean, limit As %Integer, offset As %Integer) As %DynamicObject
 {
 	try {
 		set risk = ..Risk()
@@ -208,16 +208,115 @@ ClassMethod getExpiryRiskByProduct(asOf As %String, minShelfLifeDays As %Integer
 	}
 }
 
-/// POST /expiry-risk/issues
+/// POST /expiry-risk/issues: the issues for lots in stock at risk, and under incoming those for the lots on
+/// the way to refuse.
 ClassMethod syncExpiryRiskIssues(dryRun As %Boolean) As %DynamicObject
 {
 	try {
-		set sc = ##class(FEFO.Risk.Issues).Sync(..Query("dryRun") = "true", .result)
+		set dry = (..Query("dryRun") = "true")
+		set sc = ##class(FEFO.Risk.Issues).Sync(dry, .result)
+		if $$$ISOK(sc) set sc = ##class(FEFO.Inbound.Issues).Sync(dry, .inbound)
 		if $$$ISERR(sc) {
 			return ..Fail(##class(FEFO.API.Errors).Object(502, "sco_api_error", "SCO's issue API did not answer as expected: "_$system.Status.GetErrorText(sc)))
 		}
+		set result.incoming = inbound
 		return result
 	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
+// ---- Goods in ----
+
+/// GET /despatch-advices
+ClassMethod listDespatchAdvices(asOf As %String, minShelfLifeDays As %Integer, verdict As %String, supplierId As %String, limit As %Integer, offset As %Integer) As %DynamicObject
+{
+	try {
+		set asOf = ..AsOf(), minDays = ..MinDays(), which = ..Query("verdict", "any"), supplier = $zconvert(..Query("supplierId"), "U")
+		set checks = ##class(FEFO.Inbound.GoodsIn).List(asOf, minDays)
+		do ##class(FEFO.Inbound.GoodsIn).AddPlan(checks, asOf, minDays)
+		set summary = {"advices":0, "shipmentsInTransit":0, "overdueShipments":0, "lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0}
+		set all = [], iter = checks.%GetIterator()
+		while iter.%GetNext(.k, .check) {
+			set summary.advices = summary.advices + 1
+			if check.incoming {
+				set summary.shipmentsInTransit = summary.shipmentsInTransit + 1
+				if check.overdueDays > 0 set summary.overdueShipments = summary.overdueShipments + 1
+			}
+			set totals = check.summary
+			set summary.lots = summary.lots + totals.lots, summary.units = summary.units + totals.units
+			set summary.acceptedLots = summary.acceptedLots + totals.acceptedLots, summary.acceptedUnits = summary.acceptedUnits + totals.acceptedUnits
+			set summary.refusedLots = summary.refusedLots + totals.refusedLots, summary.refusedUnits = summary.refusedUnits + totals.refusedUnits
+			if (which = "refuse") && 'totals.refusedLots continue
+			if (supplier '= "") && ($zconvert(check.supplier.id, "U") '= supplier) continue
+			do all.%Push(check)
+		}
+		set reply = {"asOf":(asOf), "minShelfLifeDays":(minDays), "summary":(summary)}
+		do ..PageOf(all, reply)
+		return reply
+	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
+/// POST /despatch-advices: the body is the UBL document, read from the request content as sent.
+ClassMethod receiveDespatchAdvice(body As %Stream.Object, dryRun As %Boolean) As %DynamicObject
+{
+	try {
+		set dry = (..Query("dryRun") = "true")
+		set code = ##class(FEFO.Inbound.GoodsIn).Receive(%request.Content, dry, "api", .reply)
+		if code >= 400 return ..Fail(reply)
+		if 'dry && (reply.received '= "unchanged") set reply.issues = ..SyncIssues()
+		do ..%SetStatusCode(##class(FEFO.API.Errors).StatusLine(code))
+		return reply
+	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
+/// GET /despatch-advices/{id}
+ClassMethod getDespatchAdvice(id As %String, asOf As %String, minShelfLifeDays As %Integer) As %DynamicObject
+{
+	try {
+		set check = ##class(FEFO.Inbound.GoodsIn).Get($get(id), ..AsOf(), ..MinDays())
+		if '$isobject(check) return ..AdviceNotFound($get(id))
+		set checks = []
+		do checks.%Push(check)
+		do ##class(FEFO.Inbound.GoodsIn).AddPlan(checks, ..AsOf(), ..MinDays())
+		return check
+	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
+/// DELETE /despatch-advices/{id}
+ClassMethod deleteDespatchAdvice(id As %String) As %DynamicObject
+{
+	try {
+		if '##class(FEFO.Inbound.GoodsIn).Delete($get(id)) return ..AdviceNotFound($get(id))
+		set reply = {"id":($get(id))}
+		do reply.%Set("deleted", 1, "boolean")
+		set reply.issues = ..SyncIssues()
+		return reply
+	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
+/// GET /despatch-advices/{id}/document: the stored document (application/xml).
+ClassMethod getDespatchAdviceDocument(id As %String) As %Stream.Object
+{
+	try {
+		set document = ##class(FEFO.Inbound.GoodsIn).Document($get(id))
+		if '$isobject(document) {
+			do ..%SetContentType("application/json")
+			return ..AdviceNotFound($get(id))
+		}
+		do ..%SetContentType("application/xml")
+		do document.Rewind()
+		return document
+	} catch ex {
+		do ..%SetContentType("application/json")
 		return ..Unexpected(ex)
 	}
 }
@@ -264,8 +363,13 @@ ClassMethod getHealth() As %DynamicObject
 	set ready = $get(^FEFO.State("ready"))
 	set startup = {"finishedAt":(ready)}
 	do startup.%Set("ready", ready '= "", "boolean")
-	set issues = {}
+	set issues = {}, inbound = {}, advices = 0
 	try { set issues = {}.%FromJSON($get(^FEFO.State("issues"), "{}")) } catch {}
+	try { set inbound = {}.%FromJSON($get(^FEFO.State("inboundIssues"), "{}")) } catch {}
+	try {
+		set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) AS n FROM FEFO_Data.DespatchAdvice")
+		if rs.%Next() set advices = +rs.%Get("n")
+	} catch {}
 	set ipm = {"module":(##class(FEFO.Setup).#APPNAME)}
 	do ipm.%Set("registered", ##class(FEFO.Setup).IPMRegistered(), "boolean")
 	return {
@@ -277,6 +381,8 @@ ClassMethod getHealth() As %DynamicObject
 		"dataset":(..DatasetState()),
 		"startup":(startup),
 		"issues":(issues),
+		"inboundIssues":(inbound),
+		"despatchAdvices":(advices),
 		"ipm":(ipm)
 	}
 }
@@ -305,6 +411,12 @@ ClassMethod putAsOf(body As %DynamicObject) As %DynamicObject
 		} else {
 			set info.issues = {"lotsAtRisk":(result.lotsAtRisk), "opened":(result.opened), "updated":(result.updated), "unchanged":(result.unchanged), "closed":(result.closed), "failed":(result.failed), "failures":(result.failures)}
 		}
+		set sc = ##class(FEFO.Inbound.Issues).Sync(0, .inbound)
+		if $$$ISERR(sc) {
+			set info.incomingIssues = {"error":($system.Status.GetErrorText(sc))}
+		} else {
+			set info.incomingIssues = {"refusedLots":(inbound.refusedLots), "opened":(inbound.opened), "updated":(inbound.updated), "unchanged":(inbound.unchanged), "closed":(inbound.closed), "failed":(inbound.failed), "failures":(inbound.failures)}
+		}
 		return info
 	} catch ex {
 		return ..Unexpected(ex)
@@ -315,6 +427,12 @@ ClassMethod putAsOf(body As %DynamicObject) As %DynamicObject
 ClassMethod getDataset() As %DynamicObject
 {
 	set state = ..DatasetState(.tables)
+	set source = ##class(FEFO.Data.Contest).Source()
+	if $isobject(source) {
+		set state.source = source
+	} else {
+		do state.%Set("source", "", "null")
+	}
 	set state.tables = tables
 	return state
 }
@@ -367,18 +485,22 @@ ClassMethod Body(body) As %DynamicObject [ Private ]
 }
 
 /// Run the simulation for this request's parameters. <var>standard</var> is 1 when they are the ones the
-/// issue sync uses (as-of setting, 21 days, every site, factor 1), so the issue uids apply.
+/// issue sync uses (as-of setting, 21 days, every site, factor 1, lots on the way counted), so the issue uids apply.
 ClassMethod Risk(Output standard As %Boolean) As %DynamicObject [ Private ]
 {
 	set asOf = ..AsOf(), minDays = ..MinDays(), site = ..Query("site"), factor = +..Query("demandFactor", 1)
-	set standard = (asOf = ##class(FEFO.AsOf).Date()) && (minDays = ##class(FEFO.Core.Inventory).#MINSHELFLIFEDAYS) && (site = "") && (factor = 1)
-	return ##class(FEFO.Risk.Simulation).Run(asOf, minDays, site, factor)
+	set incoming = (..Query("incoming", "true") '= "false")
+	set standard = (asOf = ##class(FEFO.AsOf).Date()) && (minDays = ##class(FEFO.Core.Inventory).#MINSHELFLIFEDAYS) && (site = "") && (factor = 1) && incoming
+	set risk = ##class(FEFO.Risk.Simulation).Run(asOf, minDays, site, factor, incoming)
+	do risk.%Set("incomingCounted", incoming, "boolean")
+	return risk
 }
 
 /// The common head of the risk replies.
 ClassMethod RiskHead(risk As %DynamicObject) As %DynamicObject [ Private ]
 {
 	set reply = {"asOf":(risk.asOf), "minShelfLifeDays":(risk.minShelfLifeDays), "demandFactor":(risk.demandFactor)}
+	do reply.%Set("incoming", risk.incomingCounted, "boolean")
 	if risk.site '= "" {
 		set reply.site = risk.site
 	} else {
@@ -421,7 +543,32 @@ ClassMethod PageOf(all As %DynamicArray, reply As %DynamicObject) [ Private ]
 ClassMethod Fail(error As %DynamicObject) As %DynamicObject [ Private ]
 {
 	do ..%SetStatusCode(##class(FEFO.API.Errors).StatusLine(error.error.status))
+	do ..%SetContentType("application/json")
 	return error
+}
+
+ClassMethod AdviceNotFound(id As %String) As %DynamicObject [ Private ]
+{
+	return ..Fail(##class(FEFO.API.Errors).Object(404, "despatch_advice_not_found", "No despatch advice "_id_" has been received", [{"in":"path", "name":"id", "message":("unknown despatch advice "_id)}]))
+}
+
+/// Bring both kinds of SCO issues in line after the lots on the way changed; reports what changed.
+ClassMethod SyncIssues() As %DynamicObject [ Private ]
+{
+	set out = {}
+	set sc = ##class(FEFO.Risk.Issues).Sync(0, .stock)
+	if $$$ISOK(sc) {
+		set out.expiryRisk = {"lotsAtRisk":(stock.lotsAtRisk), "opened":(stock.opened), "updated":(stock.updated), "unchanged":(stock.unchanged), "closed":(stock.closed), "failed":(stock.failed)}
+	} else {
+		set out.expiryRisk = {"error":($system.Status.GetErrorText(sc))}
+	}
+	set sc = ##class(FEFO.Inbound.Issues).Sync(0, .inbound)
+	if $$$ISOK(sc) {
+		set out.incoming = {"refusedLots":(inbound.refusedLots), "opened":(inbound.opened), "updated":(inbound.updated), "unchanged":(inbound.unchanged), "closed":(inbound.closed), "failed":(inbound.failed)}
+	} else {
+		set out.incoming = {"error":($system.Status.GetErrorText(sc))}
+	}
+	return out
 }
 
 ClassMethod ItemNotFound(id As %String) As %DynamicObject [ Private ]

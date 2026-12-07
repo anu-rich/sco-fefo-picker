@@ -16,6 +16,37 @@ Method TestEveryFileLoaded()
 	do $$$AssertEquals(total, 30938, "the contest files hold 30,938 data rows")
 }
 
+/// The files were downloaded from the pinned commit of data/contest/manifest.json and each one matches its SHA-256.
+Method TestDownloadedFromThePinnedCommit()
+{
+	set manifest = ##class(FEFO.Data.Contest).Manifest()
+	do $$$AssertEquals(manifest.commit, "90f15b90705043aab2cd79092db925acc3604a62")
+	do $$$AssertEquals(manifest.files.%Size(), 17)
+	set dir = ##class(FEFO.Data.Contest).Folder(), iter = manifest.files.%GetIterator()
+	while iter.%GetNext(.k, .file) {
+		do $$$AssertEquals(##class(FEFO.Util.Http).FileSHA256(dir_file.name), file.sha256, file.name_" matches its SHA-256")
+	}
+	set source = ##class(FEFO.Data.Contest).Source()
+	do $$$AssertTrue($isobject(source) && (source.commit = manifest.commit), "the download report is kept for GET /dataset")
+	do $$$AssertEquals(##class(FEFO.Util.Http).Hex($char(0, 15, 16, 255)), "000f10ff")
+	do $$$AssertEquals(##class(FEFO.Util.Http).SHA256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 test vector")
+}
+
+/// A file that cannot be had, or does not match its SHA-256, stops the install with a message that says so;
+/// nothing is written.
+Method TestADownloadThatFailsSaysWhy()
+{
+	set manifest = ##class(FEFO.Data.Contest).Manifest(), file = manifest.files.%Get(1)
+	set path = ##class(%File).NormalizeDirectory($system.Util.ManagerDirectory()_"Temp")_"fefo-download-test.csv"
+	do ##class(%File).Delete(path)
+	set sc = ##class(FEFO.Data.Contest).Download(manifest.baseUrl_file.name, path, file.bytes, $translate($justify("", 64), " ", "0"))
+	do $$$AssertTrue($$$ISERR(sc) && ($system.Status.GetErrorText(sc) [ "Contest dataset download failed"), $system.Status.GetErrorText(sc))
+	do $$$AssertTrue($system.Status.GetErrorText(sc) [ "differs from the pinned", "a wrong checksum is named")
+	do $$$AssertTrue('##class(%File).Exists(path), "nothing is written")
+	set sc = ##class(FEFO.Data.Contest).Download(manifest.baseUrl_"no-such-file.csv", path, 1, file.sha256)
+	do $$$AssertTrue($$$ISERR(sc) && ($system.Status.GetErrorText(sc) [ "HTTP 404"), $system.Status.GetErrorText(sc))
+}
+
 Method TestDeliveryDateFillsActualArrival()
 {
 	// SCO's shipment cubes read actualTimeOfArrival, so DeliveryDate fills both columns

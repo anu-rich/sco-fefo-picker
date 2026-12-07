@@ -18,6 +18,9 @@ jobs:
   install-and-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      # the UBL schema test must run here, not be skipped
+      REQUIRE_UBL_SCHEMA: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +31,9 @@ jobs:
           docker version --format 'Docker {{.Server.Version}}'
           docker compose version
           python3 --version
+
+      - name: lxml for the UBL schema test (README, "Run the tests")
+        run: python3 -m pip install --user --break-system-packages --quiet lxml==5.3.0
 
       - name: Install, exactly as the README says
         id: install

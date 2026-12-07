@@ -1,6 +1,6 @@
 Include %occInclude
 
-/// Web application /fefo: the pages under /ui/ (with short links /pick, /risk and /api) and the REST API
+/// Web application /fefo: the pages under /ui/ (with short links /pick, /risk, /goods-in and /api) and the REST API
 /// under /api/v1/, which is forwarded to the dispatch class IRIS generates from the OpenAPI document
 /// (<class>FEFO.API.spec</class>). Pages and API sit in one web application so that one browser login
 /// covers the pages and the API calls they make.
@@ -16,6 +16,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/ui/:file" Method="GET" Call="UIFile"/>
 <Route Url="/pick" Method="GET" Call="Picker"/>
 <Route Url="/risk" Method="GET" Call="Risk"/>
+<Route Url="/goods-in" Method="GET" Call="GoodsIn"/>
 <Route Url="/api" Method="GET" Call="Console"/>
 <Map Prefix="/api/v1" Forward="FEFO.API.disp"/>
 </Routes>
@@ -37,6 +38,12 @@ ClassMethod Picker() As %Status
 ClassMethod Risk() As %Status
 {
 	quit ..SendTo("ui/risk.html")
+}
+
+/// Short link: the goods-in page.
+ClassMethod GoodsIn() As %Status
+{
+	quit ..SendTo("ui/goods-in.html")
 }
 
 /// Short link: the API console.
@@ -69,8 +76,8 @@ ClassMethod UIFile(file As %String) As %Status
 	set ext = $zconvert($piece(file, ".", *), "L")
 	set %response.ContentType = $case(ext, "html":"text/html", "js":"text/javascript", "css":"text/css",
 		"svg":"image/svg+xml", "png":"image/png", "ico":"image/x-icon", "json":"application/json",
-		"txt":"text/plain", "webmanifest":"application/manifest+json", :"application/octet-stream")
-	set %response.CharSet = $select($listfind($listbuild("html", "js", "css", "svg", "json", "txt", "webmanifest"), ext):"utf-8", 1:"")
+		"txt":"text/plain", "xml":"application/xml", "webmanifest":"application/manifest+json", :"application/octet-stream")
+	set %response.CharSet = $select($listfind($listbuild("html", "js", "css", "svg", "json", "txt", "xml", "webmanifest"), ext):"utf-8", 1:"")
 	set %response.NoCharSetConvert = 1
 	do %response.SetHeader("Cache-Control", "no-cache")
 	set stream = ##class(%Stream.FileBinary).%New()

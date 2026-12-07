@@ -13,14 +13,18 @@ ones the README states:
 * baskets are exploded through the BOM (alternate lines ignored); each day, each part's demand is
   filled FEFO from the lots that can be picked that day; demand that cannot be filled is a shortage;
 * a lot's last pick day is its expiration date minus (minimum shelf life + 1) days; whatever is left in
-  a lot after that day, or was never pickable, is at risk.
+  a lot after that day, or was never pickable, is at risk;
+* incoming lots (the accepted lots of the despatch advices, see ubl_oracle.py) join the same FEFO order from
+  their arrival day on; whatever is left in one after its last pick day within the plan is at risk too.
 """
 import csv
 import datetime
 import os
 from collections import OrderedDict, defaultdict
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contest')
+import contest_data
+
+DATA = contest_data.ensure()
 MIN_SHELF_LIFE_DAYS = 21
 
 
@@ -187,22 +191,25 @@ def daily_demand(as_of, site=None, factor=1.0):
     return demand
 
 
-def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0):
+def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0, incoming=None):
     """Day-by-day FEFO consumption of the BOM-exploded demand plan; demand at a location uses the
-    lots at that site.
+    lots at that site, and incoming lots (dicts with id, site, product, quantity, expiryDate, expires and
+    arrival) from their arrival day on.
 
-    Returns {'horizonEnd': date or None, 'lots': {lot id: {...}}, 'products': {part: {...}}}.
+    Returns {'horizonEnd': date or None, 'lots': {lot id: {...}}, 'incoming': {lot id: {...}},
+    'products': {part: {...}}}.
     """
     day0 = datetime.date.fromisoformat(as_of)
     demand = daily_demand(as_of, site, factor)
     horizon_end = max(demand) if demand else None
     stock = [lot for lot in lots() if lot['quantity'] > 0 and (site is None or lot['site'] == site)]
+    arriving = [dict(lot) for lot in (incoming or []) if site is None or lot['site'] == site]
     by_key = defaultdict(list)
-    for lot in stock:
+    for lot in stock + arriving:
         by_key[(lot['site'], lot['product'])].append(lot)
     for key in by_key:
         by_key[key].sort(key=fefo_key)
-    left = {lot['id']: lot['quantity'] for lot in stock}
+    left = {lot['id']: lot['quantity'] for lot in stock + arriving}
     used = defaultdict(float)
     demand_total = defaultdict(int)
     short = defaultdict(int)
@@ -215,6 +222,8 @@ def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0):
             for lot in by_key.get(key, []):
                 if need == 0:
                     break
+                if lot.get('arrival') is not None and lot['arrival'] > day:
+                    continue
                 if lot['expiryDate'] is not None and (lot['expiryDate'] - day).days <= min_days:
                     continue
                 take = min(left[lot['id']], need)
@@ -253,6 +262,21 @@ def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0):
             'daysLeft': start_left,
             'leftAtHorizon': remaining if not reason else 0,
         }
+    arrived = {}
+    for lot in arriving:
+        last_pick = lot['expiryDate'] - datetime.timedelta(days=min_days + 1)
+        remaining = left[lot['id']]
+        reason = 'notUsedInTime' if remaining > 0 and horizon_end is not None and last_pick <= horizon_end else None
+        arrived[lot['id']] = {
+            'product': lot['product'],
+            'quantity': lot['quantity'],
+            'arrival': lot['arrival'],
+            'used': used[lot['id']],
+            'atRisk': remaining if reason else 0,
+            'reason': reason,
+            'lastPickDate': last_pick,
+            'leftAtHorizon': remaining if not reason else 0,
+        }
     parts = sorted({k[1] for k in by_key} | set(demand_total))
     per_product = {}
     for part in parts:
@@ -261,6 +285,9 @@ def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0):
             'shortage': short[part],
             'firstShortageDate': first_short.get(part),
             'atRisk': sum(v['atRisk'] for v in result.values() if v['product'] == part),
-            'used': sum(v['used'] for v in result.values() if v['product'] == part),
+            'used': sum(v['used'] for v in result.values() if v['product'] == part)
+            + sum(v['used'] for v in arrived.values() if v['product'] == part),
+            'incoming': sum(v['quantity'] for v in arrived.values() if v['product'] == part),
+            'incomingAtRisk': sum(v['atRisk'] for v in arrived.values() if v['product'] == part),
         }
-    return {'horizonEnd': horizon_end, 'lots': result, 'products': per_product}
+    return {'horizonEnd': horizon_end, 'lots': result, 'incoming': arrived, 'products': per_product}

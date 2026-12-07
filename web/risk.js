@@ -9,6 +9,7 @@
     const p = new URLSearchParams();
     if ($('minDays').value !== '21') p.set('minShelfLifeDays', $('minDays').value);
     if ($('factor').value !== '1') p.set('demandFactor', $('factor').value);
+    if ($('incoming').value !== 'true') p.set('incoming', 'false');
     for (const [k, v] of Object.entries(extra || {})) if (v !== '' && v !== null && v !== undefined) p.set(k, v);
     const s = p.toString();
     return s ? '?' + s : '';
@@ -48,6 +49,7 @@
       '<td class="num">' + num(p.shortage) + '</td><td class="nowrap">' + html(day(p.firstShortageDate)) + '</td>' +
       '<td class="num">' + num(p.atRisk) + '</td>' +
       '<td class="num">' + num(p.pickableUnitsNow) + (p.belowLowerThreshold ? ' <span class="sev sev1" title="below the lower inventory threshold">low</span>' : '') + '</td>' +
+      '<td class="num">' + (p.incomingUnits ? num(p.incomingUnits) : '') + '</td><td class="nowrap">' + html(day(p.firstArrivalDate)) + '</td>' +
       '<td class="num">' + num(p.lowerThreshold) + '</td></tr>').join('');
   }
 

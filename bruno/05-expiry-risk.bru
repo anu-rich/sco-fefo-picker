@@ -18,11 +18,12 @@ auth:basic {
 tests {
   test("Lots at expiry risk, most urgent first", function () {
     expect(res.getStatus()).to.equal(200);
-    expect(res.getBody().summary.lotsAtRisk).to.equal(97);
+    expect(res.getBody().summary.lotsAtRisk).to.equal(98);
     expect(res.getBody().page.nextOffset).to.equal(10);
   });
 }
 
 docs {
-  FEFO simulation of the basket demand plan exploded through the BOM. See the Link header for the next page.
+  FEFO simulation of the basket demand plan exploded through the BOM, the accepted lots on the way counted from their
+  arrival. See the Link header for the next page.
 }

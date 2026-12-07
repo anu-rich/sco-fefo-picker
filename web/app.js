@@ -6,12 +6,13 @@ const FEFO = (() => {
   const base = new URL('../api/v1/', window.location.href).pathname;
   const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-  /** Call the API; resolves with the JSON body, rejects with an Error carrying status and body. */
+  /** Call the API; resolves with the JSON body, rejects with an Error carrying status and body.
+   *  options: method, body (an object is sent as JSON), contentType (for a text body, e.g. application/xml). */
   async function api(path, options = {}) {
     const init = { method: options.method || 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } };
     if (options.body !== undefined) {
       init.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
-      init.headers['Content-Type'] = 'application/json';
+      init.headers['Content-Type'] = options.contentType || 'application/json';
     }
     const response = await fetch(base + path, init);
     let body = null;

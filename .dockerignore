@@ -7,3 +7,6 @@ docs
 .env
 .install-ok
 bruno
+data/contest/*.csv
+data/contest/*.part
+tests/py/.ubl-2.1

@@ -18,7 +18,7 @@ auth:basic {
 tests {
   test("Expiry risk if stores accept 14 days", function () {
     expect(res.getStatus()).to.equal(200);
-    expect(res.getBody().summary.unitsAtRisk).to.equal(99935);
+    expect(res.getBody().summary.unitsAtRisk).to.equal(101768);
   });
 }
 

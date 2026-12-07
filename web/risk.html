@@ -15,14 +15,16 @@
         <a href="index.html">Home</a>
         <a href="picker.html">Picker</a>
         <a href="risk.html" aria-current="page">Expiry at risk</a>
+        <a href="goods-in.html">Goods in</a>
         <a href="api.html">API console</a>
       </nav>
     </div>
   </header>
   <main>
     <p class="lead">Lots that will not be used before they expire: the basket demand plan is exploded through the
-      BOM and picked day by day, oldest expiry first, never a lot inside the shipping window. Each lot at risk is
-      an open SCO issue with the action below as its description.</p>
+      BOM and picked day by day, oldest expiry first, never a lot inside the shipping window; the lots on the way
+      (the accepted lots of the suppliers' despatch advices) count from the day they arrive. Each lot at risk is an
+      open SCO issue with the action below as its description.</p>
     <p id="error" class="error" role="alert" hidden></p>
 
     <section class="tiles" aria-label="Summary">
@@ -30,14 +32,16 @@
       <div class="tile bad"><div class="label">Expired</div><div class="value" id="s-expired">...</div><div class="note">write off</div></div>
       <div class="tile warn"><div class="label">Too soon to ship</div><div class="value" id="s-soon">...</div><div class="note">markdown, outlet or donate</div></div>
       <div class="tile warn"><div class="label">Fine today, unused in time</div><div class="value" id="s-later">...</div><div class="note">promote the baskets that use them</div></div>
-      <div class="tile"><div class="label">Demand the pickable stock cannot cover</div><div class="value" id="s-short">...</div><div class="note" id="s-short-note"></div></div>
+      <div class="tile"><div class="label">Demand that stock and lots on the way cannot cover</div><div class="value" id="s-short">...</div><div class="note" id="s-short-note"></div></div>
     </section>
 
     <form id="whatif" class="card inline" aria-label="What if">
       <div><label for="minDays">Shelf life needed to ship</label>
-        <select id="minDays"><option value="21" selected>21 days (contest rule)</option><option value="14">14 days</option><option value="7">7 days</option><option value="0">until expiry</option></select></div>
+        <select id="minDays"><option value="21" selected>21 days (rule)</option><option value="14">14 days</option><option value="7">7 days</option><option value="0">until expiry</option></select></div>
       <div><label for="factor">Demand</label>
         <select id="factor"><option value="0.5">plan &times; 0.5</option><option value="1" selected>as planned</option><option value="1.5">plan &times; 1.5</option><option value="2">plan &times; 2</option></select></div>
+      <div><label for="incoming">Lots on the way</label>
+        <select id="incoming"><option value="true" selected>counted</option><option value="false">left out</option></select></div>
       <div><label for="reason">Show</label>
         <select id="reason"><option value="">every reason</option><option value="expired">expired</option><option value="tooSoonToShip">too soon to ship</option><option value="notUsedInTime">fine today, unused in time</option></select></div>
       <button type="submit">Simulate</button>
@@ -54,12 +58,13 @@
 
     <h2>Per part</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th>Part</th><th class="num">Demand</th><th class="num">Used</th><th class="num">Short</th><th>Runs short</th><th class="num">At risk</th><th class="num">Pickable now</th><th class="num">Reorder point</th></tr></thead>
-      <tbody id="products"><tr><td colspan="8">Loading...</td></tr></tbody>
+      <thead><tr><th>Part</th><th class="num">Demand</th><th class="num">Used</th><th class="num">Short</th><th>Runs short</th><th class="num">At risk</th><th class="num">Pickable now</th><th class="num">On the way</th><th>First arrives</th><th class="num">Reorder point</th></tr></thead>
+      <tbody id="products"><tr><td colspan="10">Loading...</td></tr></tbody>
     </table></div>
-    <p class="hint">Severity: 1 act today, 2 this week, 3 plan ahead. Incoming supply is not modelled, so shortages are an upper bound;
-      it does not change which existing lots are used, because new lots expire later. The SCO issues follow the standard view
-      (21 days, demand as planned).</p>
+    <p class="hint">Severity: 1 act today, 2 this week, 3 plan ahead. On the way: accepted lots of the despatch advices, which
+      count from their expected arrival; a lot on the way that expires before a lot in stock is picked first once it arrives.
+      Purchase orders without a despatch advice are not counted. The SCO issues follow the standard view (21 days, demand as
+      planned, lots on the way counted). <a href="goods-in.html">Goods in</a> lists the lots on the way and the ones to refuse.</p>
   </main>
   <script src="app.js"></script>
   <script src="risk.js"></script>

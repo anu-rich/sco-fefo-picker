@@ -4,13 +4,15 @@ Include %occInclude
 /// implementation runs, so the document is not only documentation but the rule book:
 /// <ul>
 /// <li>route and method: 404 not_found, 405 method_not_allowed (with an Allow header);</li>
-/// <li>Accept header: 406 not_acceptable;</li>
+/// <li>Accept header against the media types the operation produces: 406 not_acceptable;</li>
 /// <li>every declared path and query parameter: type, minimum, maximum, minLength, maxLength, pattern,
 /// enum and the date format; a query parameter that the operation does not declare is refused, so a typo
 /// cannot silently fall back to a default: 400 invalid_parameter;</li>
-/// <li>the body: Content-Type (415 unsupported_media_type), JSON syntax (400 invalid_json) and the body
-/// schema, a JSON Schema subset with type, required, properties, additionalProperties, items, minItems,
-/// maxItems, minimum, maximum, minLength, maxLength, pattern, enum, x-nullable and $ref (400 invalid_body).</li>
+/// <li>the body: Content-Type against the media types the operation consumes (415 unsupported_media_type);
+/// for JSON also its syntax (400 invalid_json) and the body schema, a JSON Schema subset with type, required,
+/// properties, additionalProperties, items, minItems, maxItems, minimum, maximum, minLength, maxLength,
+/// pattern, enum, x-nullable and $ref (400 invalid_body). Other bodies, such as the UBL documents of
+/// POST /despatch-advices, are read and checked by the implementation.</li>
 /// </ul>
 /// Each problem becomes one entry of error.details, with the parameter name or a JSON pointer into the body.
 Class FEFO.API.Contract
@@ -21,22 +23,23 @@ Parameter SPECCLASS = "FEFO.API.spec";
 /// Vendor extension used on date parameters: YYYY-MM-DD (a real calendar date) or the word today.
 Parameter DATEFORMAT = "date-or-today";
 
-/// The OpenAPI document as a dynamic object.
-ClassMethod Document() As %DynamicObject
+/// The OpenAPI document of a specification class (by default FEFO Picker's) as a dynamic object.
+ClassMethod Document(spec As %String = "") As %DynamicObject
 {
-	set xdata = ##class(%Dictionary.CompiledXData).%OpenId(..#SPECCLASS_"||OpenAPI", 0)
-	if '$isobject(xdata) $$$ThrowStatus($$$ERROR($$$GeneralError, "The OpenAPI document of "_..#SPECCLASS_" is not compiled"))
+	if spec = "" set spec = ..#SPECCLASS
+	set xdata = ##class(%Dictionary.CompiledXData).%OpenId(spec_"||OpenAPI", 0)
+	if '$isobject(xdata) $$$ThrowStatus($$$ERROR($$$GeneralError, "The OpenAPI document of "_spec_" is not compiled"))
 	do xdata.Data.Rewind()
 	quit {}.%FromJSON(xdata.Data)
 }
 
 /// Check the current request (%request). Returns 1 when it breaks the contract, with the HTTP status, the
 /// error code, a message, the details and, for 405, the allowed methods. <var>path</var> is relative to the
-/// API base path, e.g. /items/PART003/next-lot.
-ClassMethod Check(method As %String, path As %String, Output status As %Integer, Output code As %String, Output message As %String, Output details As %DynamicArray, Output allow As %String) As %Boolean
+/// API base path, e.g. /items/PART003/next-lot. <var>spec</var> is the specification class (default FEFO Picker's).
+ClassMethod Check(method As %String, path As %String, Output status As %Integer, Output code As %String, Output message As %String, Output details As %DynamicArray, Output allow As %String, spec As %String = "") As %Boolean
 {
 	set status = 0, code = "", message = "", details = [], allow = ""
-	set doc = ..Document()
+	set doc = ..Document(spec)
 	set op = ..Match(doc, method, path, .pathValues, .allow)
 	if '$isobject(op) {
 		if allow = "" {
@@ -48,9 +51,10 @@ ClassMethod Check(method As %String, path As %String, Output status As %Integer,
 		}
 		quit 1
 	}
-	if '..Acceptable() {
+	set produces = ..MediaTypes(doc, op, "produces")
+	if '..Acceptable(produces) {
 		set status = 406, code = "not_acceptable"
-		set message = "This API answers application/json, which the Accept header does not allow"
+		set message = "This endpoint answers "_$listtostring(produces, " or ")_", which the Accept header does not allow"
 		quit 1
 	}
 	set bodyParameter = ""
@@ -70,9 +74,20 @@ ClassMethod Check(method As %String, path As %String, Output status As %Integer,
 		quit 1
 	}
 	if $isobject(bodyParameter) {
-		quit ..CheckBody(doc, bodyParameter, .status, .code, .message, details)
+		quit ..CheckBody(doc, bodyParameter, .status, .code, .message, details, ..MediaTypes(doc, op, "consumes"))
 	}
 	quit 0
+}
+
+/// The media types an operation produces or consumes (<var>which</var>), from the operation or the document,
+/// as a $LIST; application/json when neither says.
+ClassMethod MediaTypes(doc As %DynamicObject, op As %DynamicObject, which As %String) As %List
+{
+	set list = $select($isobject(op.%Get(which)):op.%Get(which), $isobject(doc.%Get(which)):doc.%Get(which), 1:"")
+	if '$isobject(list) quit $listbuild("application/json")
+	set types = "", iter = list.%GetIterator()
+	while iter.%GetNext(.k, .type) { set types = types_$listbuild($zconvert(type, "L")) }
+	quit $select(types = "":$listbuild("application/json"), 1:types)
 }
 
 /// Find the operation for a method and path. Returns the operation object, or "" when there is none;
@@ -121,14 +136,18 @@ ClassMethod TemplateRegex(template As %String, Output names As %List) As %String
 	quit regex_"$"
 }
 
-/// True when the Accept header allows application/json (or there is none).
-ClassMethod Acceptable() As %Boolean
+/// True when the Accept header allows one of the media types in <var>types</var> (or there is none).
+ClassMethod Acceptable(types As %List = {$listbuild("application/json")}) As %Boolean
 {
 	set accept = $zconvert(%request.GetCgiEnv("HTTP_ACCEPT"), "L")
 	if $zstrip(accept, "<>W") = "" quit 1
 	for i = 1:1:$length(accept, ",") {
 		set range = $zstrip($piece($piece(accept, ",", i), ";", 1), "<>W")
-		if $listfind($listbuild("*/*", "application/*", "application/json"), range) return 1
+		if range = "*/*" return 1
+		set ptr = 0
+		while $listnext(types, ptr, type) {
+			if (range = type) || (range = ($piece(type, "/", 1)_"/*")) return 1
+		}
 	}
 	quit 0
 }
@@ -237,22 +256,25 @@ ClassMethod EnumText(enum As %DynamicArray) As %String
 	quit text
 }
 
-/// Content type, JSON syntax and schema of the body. Returns 1 when it breaks the contract.
-ClassMethod CheckBody(doc As %DynamicObject, parameter As %DynamicObject, Output status As %Integer, Output code As %String, Output message As %String, details As %DynamicArray) As %Boolean
+/// Content type, and for JSON the syntax and schema of the body. Returns 1 when it breaks the contract.
+/// <var>consumes</var> lists the media types the operation accepts.
+ClassMethod CheckBody(doc As %DynamicObject, parameter As %DynamicObject, Output status As %Integer, Output code As %String, Output message As %String, details As %DynamicArray, consumes As %List = {$listbuild("application/json")}) As %Boolean
 {
 	set content = %request.Content
 	if '$isobject(content) || (content.Size = 0) {
 		if 'parameter.required quit 0
-		set status = 400, code = "invalid_body", message = "This endpoint needs a JSON body"
+		set status = 400, code = "invalid_body", message = "This endpoint needs a body ("_$listtostring(consumes, " or ")_")"
 		do details.%Push({"in":"body", "pointer":"", "message":"the request body is empty"})
 		quit 1
 	}
 	set type = $zconvert($zstrip($piece(%request.ContentType, ";", 1), "<>W"), "L")
-	if type '= "application/json" {
+	if '$listfind(consumes, type) {
 		set status = 415, code = "unsupported_media_type"
-		set message = "Send the body as application/json"_$select(type = "":"", 1:" (it was "_type_")")
+		set message = "Send the body as "_$listtostring(consumes, " or ")_$select(type = "":"", 1:" (it was "_type_")")
 		quit 1
 	}
+	// bodies that are not JSON (the UBL documents) are read and checked by the implementation
+	if type '= "application/json" quit 0
 	set body = "", problem = ""
 	try {
 		do content.Rewind()

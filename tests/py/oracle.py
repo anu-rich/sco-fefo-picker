@@ -7,7 +7,9 @@ import csv
 import datetime
 import os
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'contest')
+import contest_data
+
+DATA = contest_data.ensure()
 SHIP_WINDOW_DAYS = 21
 
 

@@ -79,3 +79,8 @@ details { margin: 0.5rem 0; } summary { cursor: pointer; color: var(--accent); }
 .op .body { padding: 0 0.8rem 0.8rem; }
 pre { background: var(--chip); border-radius: 8px; padding: 0.75rem; overflow: auto; max-height: 28rem; font-size: 0.85rem; margin: 0.5rem 0; }
 footer { max-width: 64rem; margin: 0 auto; padding: 1rem; color: var(--muted); font-size: 0.85rem; }
+/* goods in */
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.late { color: var(--bad); font-weight: 600; }
+button.link { background: none; border: 0; border-radius: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 400; text-decoration: underline; cursor: pointer; }
+tr.lots > td { background: var(--bg); padding: 0.5rem 0.75rem 0.75rem; }
