@@ -3,7 +3,7 @@
   <Document name="sco-fefo-picker.ZPM">
     <Module>
       <Name>sco-fefo-picker</Name>
-      <Version>1.0.0</Version>
+      <Version>1.1.0</Version>
       <Description>FEFO toolkit for InterSystems Supply Chain Orchestrator: a contract-first REST API (OpenAPI 2.0) that returns the next lot to pick, never expired or too close to expiry to ship; FEFO pick plans across lots with BOM explosion; a demand-aware expiry risk simulation in Embedded Python; goods-in checks of suppliers' OASIS UBL 2.1 despatch advices; SCO issues, Business KPIs and an IRIS BI dashboard; handheld and manager pages. Downloads the contest dataset at install.</Description>
       <Keywords>supply chain orchestrator,sco,fefo,inventory,expiry,ubl,despatch advice,goods in,openapi,rest,embedded python,iris bi,kpi</Keywords>
       <Author>

@@ -21,7 +21,7 @@ Class FEFO.Setup
 
 Parameter APPNAME = "sco-fefo-picker";
 
-Parameter VERSION = "1.0.0";
+Parameter VERSION = "1.1.0";
 
 /// The web application with the pages (/ui/) and the REST API (/api/v1/).
 Parameter WEBAPP = "/fefo";
