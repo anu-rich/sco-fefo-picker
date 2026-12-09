@@ -13,6 +13,13 @@
       <Packaging>module</Packaging>
       <SourcesRoot>src</SourcesRoot>
       <Resource Name="FEFO.PKG"/>
+      <!-- Folders that FEFO.Setup.Activate copies or loads from the module's folder: listed so that the IPM package carries them -->
+      <Resource Name="/web/"/>
+      <Resource Name="/python/"/>
+      <Resource Name="/kpi/"/>
+      <Resource Name="/data/own/"/>
+      <Resource Name="/data/contest/"/>
+      <Resource Name="/src/dfi/"/>
       <UnitTest Name="/tests" Package="FEFO.Test" Phase="test"/>
       <Invoke Class="FEFO.Setup" Method="Activate" Phase="Activate" When="After">
         <Arg>${root}</Arg>
