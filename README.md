@@ -12,6 +12,7 @@ application for Sam's expiring-stock problem, from the shelf to the truck at the
 - Goods in: suppliers' OASIS UBL 2.1 despatch advices are read in IRIS and checked lot by lot before the truck is unloaded; a lot that would arrive with 21 days or fewer left becomes an SCO issue to refuse it at the dock, and an overdue truck's lots are judged on the day they can still arrive.
 - `docker compose up -d --build --wait`, then http://localhost:52773/fefo/ui/ (user `superuser`, password `SYS`); CI installs it on a clean machine and checks every number against oracles computed from the raw files.
 - Demo video (2:52, recorded automatically from the running application, captions, no voice-over): https://youtu.be/ZNR-mIFSY28
+- Online demo, nothing to install and no login: https://fefo-picker.developer.iris-cloud.app/ (InterSystems Developer Cloud; changes to the data are switched off, so every visitor sees the same data).
 
 ## Contents
 
@@ -353,15 +354,15 @@ and *Proof* says where to see it.
 | Embedded Python | `python/fefo_risk.py` run by `FEFO.Risk.Simulation` (the expiry risk simulation); also `python/fefo_dataset.py` run by `FEFO.Data.Loader` (the dataset mapping, adapted from sco-workbench, see [Data sources and licences](#data-sources-and-licences)) | + |
 | Docker Container Usage | `docker-compose.yml`, `Dockerfile`, `docker/`; the commands are in [Install](#install), and [Sam's Monday in 5 minutes](#sams-monday-in-5-minutes) walks through a warehouse task | + |
 | IPM Package Deployment |  |  |
-| Online Demo |  |  |
+| Online Demo | https://fefo-picker.developer.iris-cloud.app/ on InterSystems Developer Cloud, no login: the application's pages and REST API; the IRIS BI dashboard is shown as a picture, and changes to the data are switched off so that every visitor sees the same data | + |
 | Implement an InterSystems Community Idea | [DP-I-165 OASIS UBL integration example](https://ideas.intersystems.com/ideas/DP-I-165): suppliers' UBL despatch advices read in IRIS (`FEFO.Inbound.UBL`), checked at goods in (`FEFO.Inbound.GoodsIn`), lots to refuse raised as SCO issues (`FEFO.Inbound.Issues`); see [Goods in: UBL despatch advices](#goods-in-ubl-despatch-advices). Also [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767): `FEFO.API.DispatchBase` serves `/docs` (and `/openapi.json` when the document lacks it) for spec-first APIs that name it as `x-ISC_DispatchParent`, shown on this API and, in the unit tests, on a second API without its own `/openapi.json`; see [Automatic API documentation](#automatic-api-documentation) | + |
 | Find a Bug in Supply Chain Orchestrator | reported by this entry's author, each with steps to reproduce: first, [sco-bug-reports#50](https://github.com/intersystems-community/sco-bug-reports/issues/50) (POST to the shipment and order paths silently drops fields it does not know, including names from SCO's own OpenAPI spec); second, [sco-bug-reports#47](https://github.com/intersystems-community/sco-bug-reports/issues/47) (a custom object named BillOfMaterial takes over the list, search and create calls of the built-in /billofmaterials path) | + |
-| Complete the Survey |  |  |
+| Complete the Survey | the contest's participant questionnaire, answered for this project on 2026-12-09 | + |
 | First Article on Developer Community |  |  |
 | Second Article on Developer Community |  |  |
 | Video | [demo of Sam's Monday morning on YouTube](https://youtu.be/ZNR-mIFSY28), 2:52, recorded from the running application | + |
 
-Total: 18 points (Build Your Own Dataset 3, Embedded Python 3, Docker Container Usage 2, Implement an InterSystems Community Idea 4, Find a Bug in Supply Chain Orchestrator 3, Video 3).
+Total: 21 points (Build Your Own Dataset 3, Embedded Python 3, Docker Container Usage 2, Online Demo 2, Implement an InterSystems Community Idea 4, Find a Bug in Supply Chain Orchestrator 3, Complete the Survey 1, Video 3).
 
 ## Architecture
 
