@@ -3,8 +3,9 @@
 
 usage: video.py BASE_URL USER PASSWORD OUTDIR
 
-Walks through Sam's Monday morning in the application's own pages, with short captions drawn on the page
-(so they are part of the recording), and writes OUTDIR/raw.webm; the workflow turns it into an mp4.
+Sam's Monday morning in the application's own pages: the question, what Sam checks, the decision. Short captions and a
+mouse pointer are drawn on the pages (headless Chromium records neither), so they are part of the recording. Writes
+OUTDIR/raw.webm; the workflow turns it into an mp4.
 """
 import sys
 import time
@@ -14,20 +15,51 @@ from playwright.sync_api import sync_playwright
 base, user, password, out = sys.argv[1:5]
 SIZE = {'width': 1280, 'height': 720}
 
-CAPTION = """
-window.__caption = (text) => {
-  let box = document.getElementById('fefo-caption');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'fefo-caption';
-    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(12,22,38,0.9);' +
-      'color:#fff;font:600 24px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px 32px;text-align:center;';
-    document.documentElement.appendChild(box);
-  }
-  box.textContent = text;
-  box.style.display = text ? 'block' : 'none';
-};
+# The caption and the pointer are popovers, so that they stay above a dialog of the page.
+OVERLAY = """
+(() => {
+  const layer = (id, css) => {
+    let box = document.getElementById(id);
+    if (!box) {
+      box = document.createElement('div');
+      box.id = id;
+      box.popover = 'manual';
+      box.style.cssText = 'position:fixed;margin:0;border:0;overflow:visible;' + css;
+      document.documentElement.appendChild(box);
+    }
+    if (box.matches(':popover-open')) box.hidePopover();
+    box.showPopover();
+    return box;
+  };
+  let x = 640, y = 360;
+  const pointer = () => {
+    const box = layer('video-pointer', 'inset:0 auto auto 0;width:26px;height:26px;padding:0;background:none;pointer-events:none;');
+    if (!box.firstChild) {
+      box.innerHTML = '<svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 2l17 12.2-7.6 1.1 4.3 7.9-3.4 1.8-4.2-8L3 22z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+    }
+    box.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    return box;
+  };
+  window.__caption = (text) => {
+    const box = layer('video-caption', 'inset:auto 0 0 0;width:100%;box-sizing:border-box;background:rgba(12,22,38,0.92);color:#fff;' +
+      'font:600 25px/1.35 Inter,system-ui,sans-serif;padding:15px 40px;text-align:center;');
+    box.textContent = text;
+    if (!text) box.hidePopover();
+    pointer();
+  };
+  document.addEventListener('mousemove', (event) => {
+    x = event.clientX; y = event.clientY;
+    const box = document.getElementById('video-pointer');
+    if (box) box.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  }, true);
+  document.addEventListener('mousedown', () => {
+    const box = document.getElementById('video-pointer');
+    if (box) box.animate([{ filter: 'drop-shadow(0 0 0 rgba(255,184,77,1))' }, { filter: 'drop-shadow(0 0 14px rgba(255,184,77,1))' }, { filter: 'none' }], 500);
+  }, true);
+})();
 """
+
+mouse = {'x': 640.0, 'y': 360.0}
 
 
 def say(page, text, seconds):
@@ -35,22 +67,49 @@ def say(page, text, seconds):
     time.sleep(seconds)
 
 
-def scroll_to(page, selector):
-    page.locator(selector).first.evaluate("e => e.scrollIntoView({block: 'start'})")
-    page.evaluate('() => window.scrollBy(0, -70)')
-    page.wait_for_timeout(500)
+def scroll_to(page, selector, above=80):
+    page.locator(selector).first.evaluate(
+        '(e, above) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - above, behavior: "smooth" })', above)
+    page.wait_for_timeout(900)
+
+
+def point(page, selector, dx=0.5, dy=0.5):
+    """Move the pointer to an element, at a speed the eye can follow."""
+    box = page.locator(selector).first.bounding_box()
+    x, y = box['x'] + box['width'] * dx, box['y'] + box['height'] * dy
+    start_x, start_y, steps = mouse['x'], mouse['y'], 28
+    for i in range(1, steps + 1):
+        part = i / steps
+        part = part * part * (3 - 2 * part)
+        page.mouse.move(start_x + (x - start_x) * part, start_y + (y - start_y) * part)
+        time.sleep(0.022)
+    mouse['x'], mouse['y'] = x, y
+
+
+def click(page, selector, dx=0.5, dy=0.5):
+    point(page, selector, dx, dy)
+    time.sleep(0.25)
+    page.mouse.click(mouse['x'], mouse['y'])
+
+
+def arrive(page, path, ready, caption):
+    """Open a page of the application and wait until it shows its figures."""
+    page.goto(base + path, wait_until='networkidle', timeout=120000)
+    page.wait_for_function(ready, timeout=60000)
+    page.evaluate('t => window.__caption(t)', caption)
+    page.mouse.move(mouse['x'], mouse['y'])
 
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
     credentials = {'username': user, 'password': password}
     context = browser.new_context(viewport=SIZE, http_credentials=credentials, record_video_dir=out, record_video_size=SIZE)
-    context.add_init_script(CAPTION)
+    context.add_init_script(OVERLAY)
 
     # Warm-up in a page of its own (its recording is thrown away): the first answers are slower, and the
     # IRIS BI portal needs its own login form once.
     warm = context.new_page()
-    for path in ('/fefo/ui/', '/fefo/api/v1/expiry-risk?limit=1', '/fefo/api/v1/despatch-advices?limit=500'):
+    for path in ('/fefo/ui/', '/fefo/ui/goods-in.html', '/fefo/ui/risk.html'):
         warm.goto(base + path, wait_until='networkidle', timeout=120000)
     dashboard = base + '/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=FEFO/Expiry%20at%20risk.dashboard'
     warm.goto(dashboard, wait_until='networkidle', timeout=120000)
@@ -64,83 +123,88 @@ with sync_playwright() as p:
 
     page = context.new_page()
     started = time.time()
+    HOME = "document.querySelectorAll('#answers li').length === 4 && document.getElementById('t-risk').textContent.includes('%')"
+    GOODS_IN = "!!document.querySelector('#refuse td.mono') && !!document.querySelector('#suppliers button')"
 
-    # 1. Home
-    page.goto(base + '/fefo/ui/', wait_until='networkidle')
-    page.wait_for_function("document.getElementById('t-refuse').textContent !== '...'", timeout=60000)
-    say(page, 'Recorded automatically in CI from the running application. No voice-over.', 6)
-    say(page, "Sam's question on Monday morning: which stock will expire before we can use it, and what do we do today?", 8)
-    say(page, 'Home: units inside the 21-day shipping window, expired, not used before expiry, and lots on the way to refuse.', 8)
+    # 1. The question
+    arrive(page, '/fefo/ui/', HOME, '17 lots on the road will arrive too old to ship.')
+    time.sleep(5)
+    say(page, "Monday morning. Sam's question: what must not come in, what goes out next, what will we lose?", 7)
+    point(page, '#t-refuse', 0.9)
+    say(page, 'The first answer: refuse 17 lots at the dock. At purchase price they are worth USD 20,706.', 6)
+    click(page, '#answers li.first .go')
+    page.wait_for_function(GOODS_IN, timeout=60000)
 
-    # 2. Picker
-    page.goto(base + '/fefo/ui/picker.html', wait_until='networkidle')
-    say(page, 'At the shelf: the picker asks for 300 Butter Sugar Cookies.', 3)
-    page.fill('#product', '')
-    page.type('#product', 'butter', delay=90)
-    page.fill('#quantity', '')
-    page.type('#quantity', '300', delay=120)
-    page.click('#go')
-    page.wait_for_selector('#result .pick', timeout=30000)
-    say(page, 'FEFO Picker names the lot to take: earliest expiry first, never one inside the 21-day window.', 8)
-    page.click('#result details summary')
-    say(page, 'The older lots stay on the shelf: they expire too soon to ship to a store.', 7)
-    page.fill('#product', '')
-    page.type('#product', 'PROD001', delay=70)
-    page.fill('#quantity', '50')
-    page.click('#go')
-    page.wait_for_function("document.querySelectorAll('#result .pick').length >= 5", timeout=30000)
-    say(page, 'A gift basket order is exploded through the BOM: one pick per part, oldest lots first.', 8)
-
-    # 3. Expiry at risk
-    page.goto(base + '/fefo/ui/risk.html', wait_until='networkidle')
-    page.wait_for_selector('#lots td.mono', timeout=60000)
-    say(page, 'Sam checks the expiry risk: the demand plan runs day by day over the stock and the trucks on the way.', 9)
-    scroll_to(page, '#lots')
-    say(page, 'Every lot at risk has a severity, a suggested action and an open SCO issue.', 8)
-    scroll_to(page, '#products')
-    say(page, 'Per part: where demand outruns the stock and the deliveries on the way, and from which day.', 8)
-    page.evaluate('() => window.scrollTo(0, 0)')
-    page.select_option('#minDays', '14')
-    page.click('#whatif button[type=submit]')
-    page.wait_for_timeout(1500)
-    say(page, 'What if stores take lots with 14 days left? The simulation answers in about a second.', 8)
-    page.select_option('#minDays', '21')
-    page.click('#whatif button[type=submit]')
-    page.wait_for_timeout(1500)
-
-    # 4. Goods in
-    page.goto(base + '/fefo/ui/goods-in.html', wait_until='networkidle')
-    page.wait_for_selector('#refuse td.mono', timeout=60000)
-    say(page, "Goods in: the suppliers' UBL despatch advices for every truck on the way, checked lot by lot.", 9)
-    scroll_to(page, '#refuse')
-    say(page, 'These lots arrive with 21 days or fewer left. They could never ship to a store: refuse them at the dock.', 10)
-    late = page.locator('#shipments tr', has_text='overdue').first
-    late.locator('button[data-lots]').click()
-    page.wait_for_timeout(500)
-    late.evaluate("e => e.scrollIntoView({block: 'start'})")
-    page.evaluate('() => window.scrollBy(0, -70)')
-    page.wait_for_timeout(500)
-    say(page, 'Late trucks cost shelf life: an overdue shipment is judged on the day it can still arrive.', 10)
-    scroll_to(page, '#check')
-    page.click('#example')
-    page.wait_for_timeout(1200)
-    page.click('#dry')
+    # 2. Goods in: what must not come in
+    say(page, "Each supplier's delivery note names the lots and their expiry dates while the truck is still on the road.", 7)
+    scroll_to(page, 'h2:has-text("Refuse before unloading")')
+    point(page, '#refuse tr:nth-child(3) td:nth-child(8)')
+    say(page, 'These lots would have 21 days or fewer left on arrival. No store takes them: refuse them at the dock.', 9)
+    click(page, '#refuse tr:nth-child(2) a[data-issue]')
+    page.wait_for_selector('#issue-box dl', timeout=30000)
+    say(page, 'Each lot to refuse is an open issue in Supply Chain Orchestrator, with the reason.', 8)
+    click(page, '#issue-box [data-close]')
+    scroll_to(page, 'h2:has-text("Suppliers")')
+    point(page, '#suppliers tr:nth-child(1) td:nth-child(2)')
+    say(page, 'Who costs us shelf life? Deliveries on time, overdue trucks and lots to refuse, supplier by supplier.', 8)
+    click(page, '#suppliers button:has-text("Golden Oven Bakery")')
+    page.wait_for_timeout(400)
+    scroll_to(page, 'h2:has-text("Refuse before unloading")')
+    say(page, 'Golden Oven Bakery: 9 of its trucks are overdue. Each day on the road is a day less on the shelf.', 9)
+    scroll_to(page, '#check', 130)
+    click(page, '#example')
+    page.wait_for_timeout(900)
+    click(page, '#dry')
     page.wait_for_selector('#checked table', timeout=30000)
-    scroll_to(page, '#checked')
-    say(page, 'A new advance ship notice can be checked before the truck arrives.', 9)
+    scroll_to(page, '#checked', 260)
+    say(page, 'A new delivery note is checked as soon as it comes: 235 truffles, 14 days left on arrival, refuse.', 8)
 
-    # 5. In SCO
-    page.goto(base + '/api/SC/scdata/v1/issues?triggerObjectId=FEFODespatchAdvice&status=open&pageSize=3', wait_until='networkidle')
-    say(page, 'Every lot to refuse is an open issue in Supply Chain Orchestrator.', 7)
+    # 3. The picker: what goes out next
+    arrive(page, '/fefo/ui/picker.html', "document.querySelectorAll('#products option').length > 0", 'At the shelf: 300 tins of caramel popcorn, please.')
+    click(page, '#product')
+    page.keyboard.type('popcorn', delay=110)
+    click(page, '#go')
+    page.wait_for_selector('#result table', timeout=30000)
+    scroll_to(page, '#result', 90)
+    say(page, 'One lot to take. The older ones stay: two have expired, three are too old to ship.', 10)
+    page.evaluate('() => window.scrollTo({ top: 0, behavior: "smooth" })')
+    page.wait_for_timeout(700)
+    page.fill('#product', '')
+    click(page, '#product')
+    page.keyboard.type('PROD001', delay=80)
+    page.fill('#quantity', '50')
+    click(page, '#go')
+    page.wait_for_function("document.querySelectorAll('#result .pick').length >= 5", timeout=30000)
+    scroll_to(page, '#result', 90)
+    say(page, 'A gift basket works too: one pick per part, the oldest good lot first.', 7)
+
+    # 4. Expiry at risk: what we will lose
+    arrive(page, '/fefo/ui/risk.html', "!!document.querySelector('#lots td.mono')",
+           'What will we lose? The demand plan is played forward, day by day, over the stock and the trucks.')
+    time.sleep(8)
+    scroll_to(page, 'h2:has-text("Lots, most urgent first")')
+    point(page, '#lots tr:nth-child(3) td:nth-child(7)')
+    say(page, 'Every lot at risk has a suggested action and an issue in SCO.', 6)
+    page.evaluate('() => window.scrollTo({ top: 0, behavior: "smooth" })')
+    page.wait_for_timeout(800)
+    point(page, '#minDays')
+    page.select_option('#minDays', '14')
+    click(page, '#whatif button[type=submit]')
+    page.wait_for_function("document.getElementById('s-units-note').textContent.startsWith('101,768')", timeout=30000)
+    say(page, 'What if stores took goods with 14 days left? 101,768 units at risk instead of 106,808.', 8)
+
+    # 5. The same in SCO
     page.goto(dashboard, wait_until='networkidle', timeout=120000)
-    page.wait_for_timeout(6000)
-    say(page, 'The IRIS BI dashboard shows the stock by expiry status, product and days left, and what is at risk.', 8)
+    page.wait_for_timeout(4000)
+    say(page, 'The same figures in SCO: Business KPIs and an IRIS BI dashboard.', 6)
 
     # 6. The decision
-    page.goto(base + '/fefo/ui/goods-in.html', wait_until='networkidle')
-    page.wait_for_selector('#refuse td.mono', timeout=60000)
-    say(page, "Sam's decision: refuse the short-dated lots at the dock, pick the oldest lot that can ship, promote the baskets at risk.", 12)
-    say(page, '', 1)
+    arrive(page, '/fefo/ui/', HOME, "Sam's decision: refuse the 17 lots, pull what has expired, ship the two lots on their last days, order the Santas.")
+    for answer in ('refuse', 'pull', 'lastDays', 'order'):
+        point(page, '#t-' + answer, 0.95)
+        time.sleep(2)
+    time.sleep(2)
+    say(page, 'Recorded automatically from the running application, captions instead of a voice.', 5)
 
     print(f'recorded {time.time() - started:.0f} s')
     video = page.video

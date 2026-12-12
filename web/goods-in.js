@@ -3,7 +3,7 @@
 'use strict';
 
 (() => {
-  const { api, num, count, share, money, day, html, $, showError, issueLink } = FEFO;
+  const { api, num, count, share, money, day, html, product, $, showError, issueLink } = FEFO;
   let advices = null;
   let suppliers = null;
 
@@ -29,7 +29,7 @@
   function lotsTable(a) {
     return '<div class="table-wrap"><table><thead><tr><th>Line</th><th>Lot</th><th>Product</th><th class="num">Units</th><th>Expires</th>' +
       '<th class="num">Days left on arrival</th><th>Verdict</th><th class="num">Plan uses</th><th class="num">Not used in time</th></tr></thead><tbody>' +
-      a.lots.map((l) => '<tr><td>' + html(l.lineId) + '</td><td class="mono">' + html(l.lotNumber) + '</td><td>' + html(l.name) + '</td>' +
+      a.lots.map((l) => '<tr><td>' + html(l.lineId) + '</td><td class="mono">' + html(l.lotNumber) + '</td><td>' + product(l.name) + '</td>' +
         '<td class="num">' + num(l.quantity) + '</td><td class="nowrap">' + html(day(l.expiryDate)) + '</td><td class="num">' + num(l.daysLeftAtArrival) + '</td>' +
         '<td>' + (l.verdict === 'refuse' ? '<span class="sev sev1">refuse</span>' : 'accept, pick until ' + html(day(l.lastPickDate))) + '</td>' +
         '<td class="num">' + (l.plan ? num(l.plan.usedByPlan) : '') + '</td><td class="num">' + (l.plan && l.plan.atRisk ? num(l.plan.atRisk) : '') + '</td></tr>').join('') +
@@ -54,7 +54,7 @@
       for (const l of a.lots) if (l.verdict === 'refuse') lots.push([a, l]);
     }
     $('refuse').innerHTML = lots.map(([a, l]) => '<tr><td class="nowrap">' + arrives(a) + '</td><td>' + html(a.supplier.name) + '</td>' +
-      '<td class="mono">' + html(l.lotNumber) + '</td><td>' + html(l.name) + '</td><td class="num">' + num(l.quantity) + '</td><td class="num">' + money(l.value, l.currency) + '</td>' +
+      '<td class="mono">' + html(l.lotNumber) + '</td><td>' + product(l.name) + '</td><td class="num">' + num(l.quantity) + '</td><td class="num">' + money(l.value, l.currency) + '</td>' +
       '<td class="nowrap">' + html(day(l.expiryDate)) + '</td><td class="num">' + num(l.daysLeftAtArrival) + '</td>' +
       '<td class="nowrap">' + issueLink(l.issueUid, 'open issue') + '</td></tr>').join('') || '<tr><td colspan="9">No lot to refuse.</td></tr>';
     const s = $('supplier').value ? suppliers.items.find((x) => x.supplierId === $('supplier').value) : suppliers.summary;

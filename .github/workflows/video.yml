@@ -25,11 +25,12 @@ jobs:
       - name: Install, exactly as the README says
         run: bash .github/scripts/readme-steps.sh install
 
-      - name: Headless Chromium and ffmpeg
+      - name: Headless Chromium, the Inter font and ffmpeg
         run: |
           python3 -m venv "$RUNNER_TEMP/pw"
           "$RUNNER_TEMP/pw/bin/pip" install -q playwright==1.49.1
           "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/pw-install.log"; exit 1; }
+          sudo apt-get install -y -qq fonts-inter > /dev/null
           command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
           ffmpeg -hide_banner -version | head -n 1
 
@@ -42,13 +43,13 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/video"
           mkdir -p out frames
-          ffmpeg -hide_banner -loglevel error -y -i raw.webm -an -vf "fps=12,scale=1280:720:flags=lanczos,format=yuv420p" \
-            -c:v libx264 -preset slow -crf 30 -movflags +faststart out/fefo-picker-demo.mp4
+          ffmpeg -hide_banner -loglevel error -y -i raw.webm -an -vf "fps=20,scale=1280:720:flags=lanczos,format=yuv420p" \
+            -c:v libx264 -preset slow -crf 26 -movflags +faststart out/fefo-picker-demo.mp4
           seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/fefo-picker-demo.mp4)
           bytes=$(stat -c %s out/fefo-picker-demo.mp4)
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 out/fefo-picker-demo.mp4
           echo "length ${seconds} s, size ${bytes} bytes"
-          for t in 2 10 25 40 55 70 85 100 115 130 145 160 175; do
+          for t in $(seq 3 6 "${seconds%.*}"); do
             ffmpeg -hide_banner -loglevel error -y -ss "$t" -i out/fefo-picker-demo.mp4 -frames:v 1 "frames/at-${t}s.png" || true
           done
           python3 -c "import sys; s=float('$seconds'); b=int('$bytes'); ok = s < 300 and b <= 9*1024*1024; print('length and size', 'OK' if ok else 'TOO LONG OR TOO LARGE'); sys.exit(0 if ok else 1)"

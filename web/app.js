@@ -45,8 +45,6 @@ const FEFO = (() => {
     const far = asOf && Math.abs(dateOf(iso) - dateOf(asOf)) > 300 * 86400000;
     return dateOf(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: far ? 'numeric' : undefined, timeZone: 'UTC' });
   };
-  /** 2026-12-11 -> Friday, December 11, 2026 */
-  const longDay = (iso) => dateOf(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const daysLeft = (n) => {
     if (n === null || n === undefined) return 'no expiration date';
     if (n === 0) return 'expires today';
@@ -55,6 +53,8 @@ const FEFO = (() => {
   };
   const html = (s) => String(s === null || s === undefined ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  /** A product name whose pack size stays in one piece at a line break: Peppermint Bark (8 oz) */
+  const product = (name) => html(name).replace(/\((\S+) (\S+)\)$/, '($1&nbsp;$2)');
   const $ = (id) => document.getElementById(id);
 
   function showError(target, error) {
@@ -122,5 +122,5 @@ const FEFO = (() => {
     showIssue(link.dataset.issue);
   });
 
-  return { api, base, num, count, share, money, day, longDay, daysLeft, html, $, showError, asOfChip, issueLink };
+  return { api, num, count, share, money, day, daysLeft, html, product, $, showError, asOfChip, issueLink };
 })();

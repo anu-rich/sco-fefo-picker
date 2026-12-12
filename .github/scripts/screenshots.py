@@ -60,7 +60,8 @@ with sync_playwright() as p:
     def home():
         page = open_page(desk, '/fefo/ui/', "document.getElementById('t-risk').textContent.includes('%') && document.querySelectorAll('#answers li').length === 4")
         print(page.inner_text('main'))
-        save('home', page, full_page=True)
+        answers = part(page, '#answers', '#answers')
+        save('home', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': answers['y'] + answers['height']})
         page.locator('header.top .chip').evaluate("e => e.style.visibility = 'hidden'")
         save('home-cut', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 800})
         page.set_viewport_size({'width': 390, 'height': 844})
@@ -77,7 +78,7 @@ with sync_playwright() as p:
 
     def goods_in():
         page = open_page(desk, '/fefo/ui/goods-in.html', "!!document.querySelector('#refuse td.mono') && !!document.querySelector('#suppliers button')")
-        save('goods-in', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 1060}, full_page=True)
+        save('goods-in', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 880}, full_page=True)
         save('suppliers', page, clip=part(page, 'h2:has-text("Suppliers")', '#suppliers-total'), full_page=True)
         page.locator('#refuse a[data-issue]').first.click()
         page.wait_for_selector('#issue-box dl, #issue-box .error', timeout=30000)
@@ -95,7 +96,7 @@ with sync_playwright() as p:
 
     def risk():
         page = open_page(desk, '/fefo/ui/risk.html', "!!document.querySelector('#lots td.mono') && document.querySelectorAll('#products tr').length > 10")
-        save('risk', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 1060}, full_page=True)
+        save('risk', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 880}, full_page=True)
         page = open_page(desk, '/fefo/ui/risk.html?reason=expired', "document.querySelectorAll('#lots td.mono').length > 0")
         print('expired lots listed:', page.inner_text('#count'))
 
@@ -106,7 +107,8 @@ with sync_playwright() as p:
         op.locator('button[type=submit]').click()
         op.locator('.answer pre').first.wait_for(timeout=30000)
         op.scroll_into_view_if_needed()
-        save('api-console', page, full_page=True)
+        op.screenshot(path=f'{out}/api-console.png')
+        results.append('api-console')
 
     def dashboard():
         page = wide.new_page()

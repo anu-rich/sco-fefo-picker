@@ -3,7 +3,7 @@
 'use strict';
 
 (() => {
-  const { api, num, count, day, daysLeft, html, $, showError } = FEFO;
+  const { api, num, count, day, daysLeft, html, product, $, showError } = FEFO;
   let items = [];
 
   async function loadItems() {
@@ -27,10 +27,9 @@
   }
 
   function pickCard(p, withName = true) {
-    return '<div class="pick"><div class="qty">' + num(p.quantity) + '</div>' +
-      '<div class="what">' + (withName ? html(p.name) + ' &middot; ' : '') + 'lot <span class="lot">' + html(p.lot) + '</span></div>' +
-      '<div class="meta">expires ' + html(day(p.expirationDate)) + ', ' + html(daysLeft(p.daysLeft)) +
-      ' &middot; lot keeps ' + num(p.lotRemaining) + '</div></div>';
+    return '<div class="pick"><div class="qty"><span class="hint">take</span>' + num(p.quantity) + '</div>' +
+      '<div class="what">' + (withName ? product(p.name) + '<br>' : '') + 'lot <span class="lot">' + html(p.lot) + '</span></div>' +
+      '<div class="meta">expires ' + html(day(p.expirationDate)) + ', ' + html(daysLeft(p.daysLeft)) + '<br>' + count(p.lotRemaining, 'unit') + ' stay in the lot</div></div>';
   }
 
   /** The lots that expire before the one to take and must stay on the shelf, each with the reason. */
@@ -42,7 +41,7 @@
       return '<h2 id="skipped">Skipped: ' + count(rows.length, 'older lot') + '</h2><div class="table-wrap"><table class="skipped"><thead><tr>' +
         '<th>Lot</th><th class="num">Units</th><th>Expires</th><th>Why not</th></tr></thead><tbody>' +
         rows.map((l) => '<tr><td class="mono">' + html(l.lot) + '</td><td class="num">' + num(l.available) + '</td><td class="nowrap">' + html(day(l.expirationDate)) +
-          '</td><td>' + (l.skipReason === 'expired' ? 'expired' : 'too old to ship: ' + html(daysLeft(l.daysLeft))) + '</td></tr>').join('') +
+          '</td><td>' + (l.skipReason === 'expired' ? 'expired' : 'too old: ' + html(daysLeft(l.daysLeft))) + '</td></tr>').join('') +
         '</tbody></table></div>';
     } catch (e) {
       return '';
@@ -54,9 +53,9 @@
     result.innerHTML = '<p class="hint">Planning...</p>';
     const plan = await api('pick-plans', { method: 'POST', body: { lines: [{ productId: item.productId, quantity }] } });
     const line = plan.lines[0];
-    let out = '<h2>' + html(line.name) + ' &times; ' + num(quantity) + '</h2>';
+    let out = '<h2>' + product(line.name) + ' &times; ' + num(quantity) + '</h2>';
     if (plan.status === 'complete') {
-      out += '<p class="success">' + (plan.picks.length === 1 ? html(plan.picks[0].instruction) : count(plan.picks.length, 'pick') + ' from ' + count(plan.totals.lots, 'lot') + ', oldest first.') + '</p>';
+      if (plan.picks.length > 1) out += '<p class="success">' + count(plan.picks.length, 'pick') + ' from ' + count(plan.totals.lots, 'lot') + ', oldest first.</p>';
     } else if (plan.status === 'partial') {
       out += '<p class="notice">Only ' + num(plan.totals.allocatedUnits) + ' of ' + num(plan.totals.requestedUnits) + ' units can be picked: ' + num(plan.totals.shortUnits) + ' short.' +
         (line.kind === 'kit' ? ' The parts allow ' + num(line.buildable) + ' complete kits.' : '') + '</p>';
@@ -65,7 +64,7 @@
     }
     if (line.kind === 'kit') {
       for (const c of line.components) {
-        out += '<h2>' + html(c.name) + ' <span class="chip">' + num(c.required) + ' needed</span></h2>';
+        out += '<h2>' + product(c.name) + ' <span class="chip">' + num(c.required) + ' needed</span></h2>';
         out += plan.picks.filter((p) => p.productId === c.productId).map((p) => pickCard(p, false)).join('');
         if (c.short > 0) out += '<div class="pick short"><div class="qty">' + num(c.short) + '</div><div class="what">short</div><div class="meta">no pickable lot left</div></div>';
       }
@@ -73,7 +72,7 @@
       out += plan.picks.map((p) => pickCard(p)).join('');
       out += await skippedLots(line.productId);
     }
-    out += '<p class="hint">The rule: oldest expiry first, but never a lot that is expired or has ' + count(plan.minShelfLifeDays, 'day') + ' or fewer left.</p>';
+    out += '<p class="hint">The rule: oldest expiry first, but never a lot that is expired or has ' + count(plan.minShelfLifeDays, 'day') + ' or fewer left: too old to ship.</p>';
     result.innerHTML = out;
   }
 

@@ -3,7 +3,7 @@
 'use strict';
 
 (() => {
-  const { api, num, count, share, day, html, $, showError, issueLink } = FEFO;
+  const { api, num, count, share, day, html, product, $, showError, issueLink } = FEFO;
   let nextOffset = null;
 
   function query(extra) {
@@ -18,7 +18,7 @@
 
   function row(l) {
     return '<tr><td><span class="sev sev' + l.severity + '">' + l.severity + '</span></td>' +
-      '<td class="mono">' + html(l.lot) + '</td><td>' + html(l.name) + '</td>' +
+      '<td class="mono">' + html(l.lot) + '</td><td>' + product(l.name) + '</td>' +
       '<td class="num">' + num(l.atRisk) + '</td><td class="nowrap">' + html(day(l.expirationDate)) + '</td>' +
       '<td class="nowrap">' + html(day(l.lastPickDate)) + '</td><td>' + html(l.suggestedAction.replace(/^Lot \S+ [^:]+: /, '')) + '</td>' +
       '<td class="mono">' + issueLink(l.issueUid) + '</td></tr>';
@@ -43,7 +43,7 @@
 
   async function loadProducts() {
     const page = await api('expiry-risk/products' + query({ limit: 500 }));
-    $('products').innerHTML = page.items.map((p) => '<tr><td>' + html(p.name) + '</td>' +
+    $('products').innerHTML = page.items.map((p) => '<tr><td>' + product(p.name) + '</td>' +
       '<td class="num">' + num(p.demand) + '</td><td class="num">' + num(p.used) + '</td>' +
       '<td class="num">' + num(p.shortage) + '</td><td class="nowrap">' + html(day(p.firstShortageDate)) + '</td>' +
       '<td class="num">' + num(p.atRisk) + '</td>' +
