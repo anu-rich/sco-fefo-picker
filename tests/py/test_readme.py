@@ -1,5 +1,6 @@
 """The README keeps its word: its figures are recomputed from the contest CSV files and the despatch advices, its links
 and anchors lead somewhere, and the version is the same everywhere. No IRIS needed."""
+import datetime
 import os
 import re
 import unittest
@@ -36,24 +37,33 @@ class FiguresTest(unittest.TestCase):
         suppliers = ubl_oracle.suppliers(AS_OF)
         total = suppliers.pop(None)
         most = max(suppliers.values(), key=lambda s: s['refusedValue'])
-        overdue = max(suppliers.values(), key=lambda s: s['overdueShipments'])
+        late = max(suppliers.values(), key=lambda s: s['pastPromisedShipments'])
         today = sum(1 for lot in refused.values() if lot['arrival'].isoformat() == AS_OF)
         truffles = next(lot for lot in refused.values() if lot['lotNumber'] == 'CRC26120373')
-        late = next(lot for lot in refused.values() if lot['lotNumber'] == 'GOB26112815')
-        promised = next(advice for advice, _ in checks if advice['id'] == late['adviceId'])['estimatedArrival']
+        cashews = next(lot for lot in refused.values() if lot['lotNumber'] == 'GOB26112815')
+        eta = next(advice for advice, _ in checks if advice['id'] == cashews['adviceId'])['estimatedArrival']
+        lots = sum(len(lots) for _, lots in checks)
+        short = sum(1 for advice, lots in checks for lot in lots if (lot['expiryDate'] - advice['estimatedArrival']).days <= 21)
+        day = datetime.date.fromisoformat(AS_OF)
+        both = sum(1 for advice, _ in checks if advice['estimatedArrival'] < day and advice['promisedDelivery'] < day)
         self.check('README.md', [
+            f'{len(checks)} generated delivery notes in the OASIS UBL format, {short} of the {lots} lots short-dated on purpose',
             f"{len(refused)} lots on the road to CrunchCo's warehouse, worth USD {units(total['refusedValue'])}, will arrive too old to ship",
             f'refuse {len(refused)} lots at the dock',
-            f'{today} are on trucks due today or overdue',
-            f"{total['shipmentsInTransit']} trucks are on the way, {total['overdueShipments']} of them overdue, with {sum(len(lots) for _, lots in checks)} lots",
-            f"The {len(refused)} to refuse ({units(total['refusedUnits'])} units)",
+            f'{today} are on trucks expected today or already past their ETA',
+            f"{total['shipmentsInTransit']} trucks are on the way with {lots} lots",
+            f"The {len(refused)} lots to refuse ({units(total['refusedUnits'])} units)",
             f"{truffles['quantity']:.0f} Milk Chocolate Truffles, {truffles['daysLeftAtArrival']} days left on arrival, refuse",
-            f"would have had {(late['expiryDate'] - promised).days} days left, and now has {late['daysLeftAtArrival']} at most",
+            f"was expected {eta:%b} {eta.day}; its lot {cashews['lotNumber']} would have had {(cashews['expiryDate'] - eta).days} days left, and now has {cashews['daysLeftAtArrival']} at most",
+            f"{total['overdueShipments']} trucks are past their ETA, but only {total['pastPromisedShipments']} are past the date the supplier promised",
+            f"{late['name']} leads with {late['pastPromisedShipments']} of its {late['shipmentsInTransit']} trucks",
             f"in {100 * total['onTime'] / total['deliveries']:.1f}% of {units(total['deliveries'])} deliveries",
-            f"{most['name']} has the most to refuse now: {most['refusedLots']} lots, {units(most['refusedUnits'])} units, USD {units(most['refusedValue'])}",
-            f"{overdue['name']} has the most overdue trucks: {overdue['overdueShipments']} of {overdue['shipmentsInTransit']}",
+            f"{most['name']} has the most to refuse: {most['refusedLots']} lots, {units(most['refusedUnits'])} units, USD {units(most['refusedValue'])}",
             f"SCO rounds a percentage KPI up to a whole percent: {100 * total['late'] / total['deliveries']:.1f} becomes",
         ])
+        self.check('docs/REFERENCE.md', [
+            f"{total['overdueShipments']} trucks are past their ETA and {total['pastPromisedShipments']} past the promised date, {both} of them both"])
+        self.check('web/goods-in.html', [f'{len(checks)} generated delivery notes, {short} of the {lots} lots short-dated on purpose'])
 
     def test_the_shelf(self):
         part = next(key for key, name in fefo_oracle.products().items() if 'popcorn' in name.lower())
@@ -72,15 +82,17 @@ class FiguresTest(unittest.TestCase):
             if min_days == 21:
                 lots = [lot for lot in result['lots'].values() if lot['reason']]
                 stock = sum(lot['quantity'] for lot in result['lots'].values())
+                can_ship = sum(lot['quantity'] for lot in result['lots'].values() if lot['daysLeft'] >= 22)
         by_reason = {reason: [lot for lot in lots if lot['reason'] == reason] for reason in ('expired', 'tooSoonToShip', 'notUsedInTime')}
         sums = {reason: units(sum(lot['atRisk'] for lot in chosen)) for reason, chosen in by_reason.items()}
         self.check('README.md', [
-            f"{units(at_risk[21])} of {units(stock)} units in stock ({100 * at_risk[21] / stock:.1f}%) expire before the demand plan uses them",
-            f"{sums['expired']} have expired, {sums['tooSoonToShip']} are too old to ship, and {sums['notUsedInTime']} sit in {len(by_reason['notUsedInTime'])} lots that are fine today",
+            f"{units(at_risk[21])} of {units(stock)} units in stock ({100 * at_risk[21] / stock:.1f}%) get too old to ship before the demand plan uses them",
+            f"{sums['expired']} have expired, {sums['tooSoonToShip']} can no longer ship, and {sums['notUsedInTime']} sit in {len(by_reason['notUsedInTime'])} lots that are fine today",
             f"pull {len(by_reason['expired'])} expired lots",
             f"{units(at_risk[14])} units at risk instead of {units(at_risk[21])}",
             f"If stores took goods with 7 days left, it would be {units(at_risk[7])}",
             f"{len(lots)} in stock, {len(ubl_oracle.refused(AS_OF))} on the trucks",
+            f'only the bars from 22 days on can still go to a store, {units(can_ship)} units',
         ])
         without = fefo_oracle.simulate(AS_OF)['lots'].values()
         double = fefo_oracle.simulate(AS_OF, factor=2, incoming=ubl_oracle.incoming(AS_OF))['lots'].values()

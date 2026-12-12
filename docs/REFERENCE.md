@@ -29,7 +29,7 @@ The README lists the pages. These are the rest; CI checks that every one answers
 |---|---|
 | API console, a page of the application | http://localhost:52773/fefo/ui/api.html |
 | Today's four answers as JSON | http://localhost:52773/fefo/api/v1/today |
-| Suppliers: on time, overdue, lots to refuse | http://localhost:52773/fefo/api/v1/suppliers |
+| Suppliers: on time, past the promised date, lots to refuse | http://localhost:52773/fefo/api/v1/suppliers |
 | Lots at expiry risk | http://localhost:52773/fefo/api/v1/expiry-risk |
 | Despatch advices with a lot to refuse | http://localhost:52773/fefo/api/v1/despatch-advices?verdict=refuse |
 | One despatch advice as received (UBL 2.1 XML) | http://localhost:52773/fefo/api/v1/despatch-advices/DA-20261210-f4d42743/document |
@@ -57,13 +57,13 @@ Base URL `http://localhost:52773/fefo/api/v1`, Basic authentication, JSON in and
 | `GET /items/{id}/next-lot` | the lot to pick next; 404 `item_not_found` or `no_eligible_lot` (with the reasons) |
 | `POST /pick-plans` | a quantity per line split across lots in FEFO order; kits exploded; shortages; 409 with `allowPartial: false` |
 | `GET /expiry-risk` | summary and the lots at risk, most urgent first, with severity, suggested action and SCO issue uid; filters `productId`, `reason`; what-ifs `minShelfLifeDays`, `demandFactor`, `incoming` |
-| `GET /expiry-risk/products` | the simulation per part: demand, used, shortage and its first day, units at risk, units on the way and their first arrival, reorder point |
+| `GET /expiry-risk/products` | the simulation per part: demand, used, shortage (in all and within 14 days) and its first day, units at risk, units on the way and their first arrival, reorder point |
 | `POST /expiry-risk/issues` | brings the SCO issues for lots at risk and lots to refuse in line now (`dryRun=true` only reports) |
 | `GET /issues/{uid}` | one SCO issue that this application raised, as SCO has it now |
 | `POST /despatch-advices` | receives a UBL 2.x DespatchAdvice (`application/xml`) and answers its goods-in check; `dryRun=true` only checks; 400 `invalid_ubl` with element paths |
-| `GET /despatch-advices`, `GET /despatch-advices/{id}` | the received despatch advices, checked for the as-of date: expected arrival, days late or early, verdict and value per lot, the SCO issue of each lot to refuse, what the plan does with each accepted lot; filters `verdict`, `supplierId` |
+| `GET /despatch-advices`, `GET /despatch-advices/{id}` | the received despatch advices, checked for the as-of date: expected arrival, days past the ETA and past the promised date, verdict and value per lot, the SCO issue of each lot to refuse, what the plan does with each accepted lot; filters `verdict`, `supplierId` |
 | `GET /despatch-advices/{id}/document`, `DELETE /despatch-advices/{id}` | the document as received (`application/xml`); remove it |
-| `GET /suppliers` | per supplier and in total: deliveries on time against the promised date, shipments on the way and overdue, lots to refuse with units and value |
+| `GET /suppliers` | per supplier and in total: deliveries on time against the promised date; shipments on the way, those past their ETA and those past the promised date; lots to refuse with units and value |
 | `GET /items`, `GET /items/{id}`, `GET /items/{id}/lots` | items with stock by status, next lot, kit components and buildable kits, thresholds; lots in FEFO order with why each cannot be picked |
 | `GET /inventory/expiry` | lots and units by expiry status with percentages |
 | `GET /health`, `GET`/`PUT /as-of`, `GET /dataset`, `GET /python`, `GET /openapi.json` | application state, the as-of date, row counts and the dataset's source commit and checksums, Embedded Python, the contract |
@@ -103,8 +103,10 @@ A Bruno collection with these and the error cases is in [`bruno/`](../bruno); CI
 - Order lines are allocated from one shared pool, so two lines never get the same units. Kits are exploded through the BOM
   (effective dates and alternates respected). `allowPartial: false` turns a short plan into `409 insufficient_stock` with the
   plan that would have been possible.
-- A truck arrives on its estimated delivery date, or on the as-of date once that has passed without delivery: an overdue
-  truck can arrive any time now. A lot with 21 days or fewer left at arrival is refused.
+- A truck arrives on its estimated delivery date (ETA), or on the as-of date once that has passed without delivery: it can
+  arrive any time now. A lot with 21 days or fewer left at arrival is refused.
+- Past the ETA and past the promised date are kept apart: `overdueDays` counts from the ETA, `daysPastPromised` from the date
+  the supplier promised. On Dec 11, 48 trucks are past their ETA and 22 past the promised date, 20 of them both.
 - The value of a lot on a truck is its quantity at the purchase price: value / quantity of its purchase order line in SCO.
 - A delivery is late when it arrived more than 8 hours after the time the supplier promised, the limit SCO's own
   `SupplyShipmentCube` uses. In the contest's data every difference is a whole number of days.
@@ -126,8 +128,9 @@ A Bruno collection with these and the error cases is in [`bruno/`](../bruno); CI
    today (expired, 7 days or fewer left, or the last pick day within 2 days), 2 this week, 3 later. The action: write off,
    donate, markdown, or promote the baskets that use the part.
 
-Open purchase orders that no despatch advice announces yet are not counted, so the shortage figures are an upper bound; the
-home page names the units on order next to the part that runs short first.
+Open purchase orders that no despatch advice announces yet are not counted, so the shortage figures are an upper bound. For the
+part that runs short first, the home page names the units missing within 14 days and by the end of the plan, and the units on open
+orders for both: those asked for by then, and all of them.
 
 Leaving the trucks out gives 105,721 units at risk instead of 106,808: fewer, because an incoming lot that expires earlier than
 one in stock is picked first once it arrives. Twice the demand gives 96,987.
@@ -161,10 +164,10 @@ What is read, by the schema's element names (`cac` = CommonAggregateComponents-2
   `/DespatchAdvice/cac:DespatchLine[2]/cac:Item/cac:ItemInstance/cac:LotIdentification/cbc:ExpiryDate`. Documents with a DOCTYPE
   are refused, so no external entity is ever resolved.
 - [`FEFO.Inbound.GoodsIn`](../src/FEFO/Inbound/GoodsIn.cls) stores the documents as received and checks them for the as-of date.
-  Each document is matched with SCO's supply shipment and its lines (supplier, product, quantity), and the arrival is compared
-  with the requested delivery date.
+  Each document is matched with SCO's supply shipment and its lines (supplier, product, quantity), and the as-of date is
+  compared with the ETA and the promised date, the arrival with the requested date.
 - [`FEFO.Inbound.Issues`](../src/FEFO/Inbound/Issues.cls) keeps one open SCO issue per lot to refuse (Data API, `triggerObjectId`
-  FEFODespatchAdvice, impacted object the supply shipment; severity 1 when the truck arrives within two days or is overdue, 2
+  FEFODespatchAdvice, impacted object the supply shipment; severity 1 when the truck arrives within two days or is past its ETA, 2
   within a week, 3 later), and closes it when the lot is no longer refused.
 - [`FEFO.Inbound.Suppliers`](../src/FEFO/Inbound/Suppliers.cls) adds the lots up per supplier, next to the deliveries on time.
 
@@ -186,12 +189,12 @@ time):
 - an order line of 120 units or more is split into two lots in 2 of 5 cases (40 to 70 percent in the first);
 - a lot is made 1 to 7 days before the despatch date and expires after the product's shelf life (assumed per product in the
   generator, for example 56 days for Butter Sugar Cookies and 180 for Dark Chocolate Santas, plus or minus 10 percent);
-- some lots are deliberately short-dated, counted from the estimated arrival: "short" lots expire 6 to 20 days after it, "tight"
-  lots 23 to 32 days after it. Goods with a shelf life of 120 days or less get one of the two in about 1 lot in 5, the others in
-  about 1 in 25. The result: 213 fresh, 16 short and 15 tight lots.
+- some lots get other dates on purpose, counted from the estimated arrival: "short" lots expire 6 to 20 days after it, too soon
+  to ship; "tight" lots 23 to 32 days after it, just long enough. Goods with a shelf life of 120 days or less get one of the two
+  in about 1 lot in 5, the others in about 1 in 25. The result: 213 fresh, 16 short and 15 tight lots.
 
 The install receives every document through the same code as `POST /despatch-advices`. On Dec 11, 17 lots are refused: the 16
-short ones and one tight lot whose truck is a week overdue. To write the documents again: `python3 tests/py/contest_data.py`
+short ones and one tight lot whose truck is a week past its ETA. To write the documents again: `python3 tests/py/contest_data.py`
 (downloads the contest dataset), then `python3 data/own/generate_despatch_advices.py`.
 
 ## Automatic API documentation
@@ -282,7 +285,7 @@ not be expired. The install step downloads the contest dataset from GitHub.
 
 The `ipm-registry` workflow installs the published package from the community registry into a fresh SCO container and then runs the
 README's checks; it is started by hand after a release. `ipm-package` does the same with the package built from the commit, on
-every push.
+every push to `main`.
 
 To install from a folder instead, load the IPM installer in `%SYS`, then enable IPM and load the module in `SC`:
 

@@ -9,7 +9,7 @@ take next.
 
 **[Online demo](https://fefo-picker.developer.iris-cloud.app/)** (no login) ·
 [Video](https://youtu.be/ZNR-mIFSY28) · [For judges](#for-judges-three-minutes) · [Install](#install) · [Bonus table](#bonus-table) ·
-[Open Exchange](https://openexchange.intersystems.com/package/FEFO-Picker)
+[How this was built](#how-this-was-built) · [Open Exchange](https://openexchange.intersystems.com/package/FEFO-Picker)
 
 <img src="docs/home.png" alt="Home page: refuse 17 lots at the dock, pull 8 expired lots, ship or promote 2 lots by tomorrow, order Dark Chocolate Santas" width="860">
 
@@ -21,14 +21,14 @@ take next.
 - Every lot to refuse or to save is an issue in InterSystems Supply Chain Orchestrator (SCO) with a suggested action.
 - A warehouse system can use it through a REST API with a published contract. Three commands install it.
 
-The lot numbers and dates on the trucks come from this entry's own dataset: 110 delivery notes in the OASIS UBL format. The
-rest is the contest's data.
+The contest's data has no expiry dates for goods on the trucks. This entry makes them up: 110 generated delivery notes in the
+OASIS UBL format, 16 of the 244 lots short-dated on purpose. Shipments, orders, quantities and prices are the contest's.
 
 ## For judges: three minutes
 
 1. Open the [demo](https://fefo-picker.developer.iris-cloud.app/). The first answer: refuse 17 lots at the dock. Press it.
-2. **Goods in** lists them; 8 are on trucks due today or overdue. Press **open issue** to see the issue in SCO. Below, press the
-   name of a supplier: the page shows only its trucks and lots, and writes the message to send before they arrive.
+2. **Goods in** lists them; 8 are on trucks expected today or already past their ETA. Press **open issue** to see the issue in
+   SCO. Below, press the name of a supplier: the page shows only its trucks and lots, and writes the message to send.
 3. Further down press **Load an example**, then **Check only**: 235 Milk Chocolate Truffles, 14 days left on arrival, refuse.
 4. Open **Picker**, type `popcorn` and 300: take 300 from lot 6d9a80a5. Five older lots are skipped: two have expired, three
    are too old to ship.
@@ -37,25 +37,26 @@ rest is the contest's data.
 For developers: the [interactive API documentation](https://fefo-picker.developer.iris-cloud.app/fefo/api/v1/docs) is built from
 the same contract that checks every request.
 
-## For judges: where to look
+## Where each criterion is answered
 
 | Criterion | Where |
 |---|---|
 | Complexity | [`FEFO.Inbound.UBL`](src/FEFO/Inbound/UBL.cls) and [`GoodsIn`](src/FEFO/Inbound/GoodsIn.cls): standard delivery notes checked against SCO's shipments; [`python/fefo_risk.py`](python/fefo_risk.py): the day-by-day simulation in Embedded Python |
-| Clarity of instructions | [Install](#install): three commands; [CI](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ci.yml) runs exactly these on a clean machine with every push |
+| Clarity of instructions | [Install](#install): three commands; [CI](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ci.yml) runs exactly these on a clean machine with every push to `main` |
 | Developer experience | [the contract](src/FEFO/API/spec.cls), one error shape, a [Bruno collection](bruno), `zpm "install sco-fefo-picker"`; [`DispatchBase`](src/FEFO/API/DispatchBase.cls) gives any spec-first API its documentation page |
 | Applicability | [Sam's three problems](#sams-three-problems); the figures are recomputed from the raw files by separate programs in [`tests/py`](tests/py) |
 | Usability | the [demo](https://fefo-picker.developer.iris-cloud.app/), also on a phone: the picker page is made for a handheld |
 
 ## Sam's three problems
 
-| Problem | What Sam gets here | SCO features |
+| Problem, and the contest's task | What Sam gets here, live in the demo | SCO features |
 |---|---|---|
-| Expiring stock | lots refused at the dock, the next lot to pick, the lots that will not be used in time | inventory data, IRIS REST, Business KPIs on two new cubes, Issue Management, IRIS BI dashboard |
-| Late suppliers | the overdue trucks and the shelf life left when they come; on-time rate and lots to refuse by supplier; the message to send | supply shipments, purchase orders, SCO's shipment cube, Business KPI |
-| Damp air | not here: [Humidity Guard](https://github.com/anu-rich/sco-humidity-guard) is built for it | |
+| Late suppliers. Task 1, Supplier Performance KPI | [the share of late deliveries by supplier](https://fefo-picker.developer.iris-cloud.app/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier), an SCO KPI; [whom to call](https://fefo-picker.developer.iris-cloud.app/fefo/ui/goods-in.html): the trucks past the promised date, the lots to refuse, the message to send | SCO's shipment cube, Business KPI, supply shipments, purchase orders |
+| Expiring stock. Task 2, Next-Expiring Lot API | [the next lot of Caramel Popcorn](https://fefo-picker.developer.iris-cloud.app/fefo/api/v1/items/PART013/next-lot) from the API, or [on the handheld page](https://fefo-picker.developer.iris-cloud.app/fefo/ui/picker.html?product=popcorn&quantity=300); [the lots that will not be used in time](https://fefo-picker.developer.iris-cloud.app/fefo/ui/risk.html) | inventory data, IRIS REST, Issue Management, Business KPIs on two new cubes |
+| Damp air. Task 3, Humidity Alerts | not here: [Humidity Guard](https://github.com/anu-rich/sco-humidity-guard) is built for it | |
+| One screen. Task 4, Warehouse Dashboard | [today's four answers](https://fefo-picker.developer.iris-cloud.app/), and [the stock in IRIS BI](https://fefo-picker.developer.iris-cloud.app/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=FEFO/Expiry%20at%20risk.dashboard) (a picture in the demo) | cubes, Business KPIs, dashboard |
 
-Also by this author: [Control Tower](https://github.com/anu-rich/holiday-rush-control-tower), Sam's whole morning on one page. The
+Also from this account: [Control Tower](https://github.com/anu-rich/holiday-rush-control-tower), Sam's whole morning on one page. The
 three entries use the same port, so run one at a time.
 
 ## Install
@@ -105,28 +106,34 @@ The contest's data is a snapshot of Friday, December 11, 2026. Every figure here
 
 1. **Today.** The home page gives four answers: refuse 17 lots at the dock, pull 8 expired lots, ship or promote 2 lots by
    tomorrow, order Dark Chocolate Santas.
-2. **Goods in.** 110 trucks are on the way, 48 of them overdue, with 244 lots. The 17 to refuse (3,004 units) would arrive with
-   21 days or fewer left. Cocoa Ridge Chocolatiers' truck due Dec 14 brings 235 Milk Chocolate Truffles that expire Dec 28.
-   A late truck costs shelf life: Golden Oven Bakery's shipment b6eae122 was due Dec 4; its lot GOB26112815 would have had 25
-   days left, and now has 18 at most.
-3. **Whom to call.** Suppliers kept their promised date in 59.6% of 1,667 deliveries. Ribbon & Box Packaging has the most to
-   refuse now: 5 lots, 1,125 units, USD 7,627. Harvest Hollow Nut Co. has the most overdue trucks: 13 of 23. With a supplier
-   chosen, the page also writes the message to send: the lots, the reason, and the question when later lots can come.
+2. **Goods in.** 110 trucks are on the way with 244 lots. The 17 lots to refuse (3,004 units) would arrive with 21 days or fewer
+   left. Cocoa Ridge Chocolatiers' truck expected Dec 14 brings 235 Milk Chocolate Truffles that expire Dec 28. Each day on the
+   road costs shelf life: Golden Oven Bakery's shipment b6eae122 was expected Dec 4; its lot GOB26112815 would have had 25 days
+   left, and now has 18 at most.
+3. **Whom to call.** 48 trucks are past their ETA, but only 22 are past the date the supplier promised. Cocoa Ridge Chocolatiers
+   leads with 8 of its 20 trucks. Ribbon & Box Packaging has the most to refuse: 5 lots, 1,125 units, USD 7,627. So far the
+   suppliers kept their promised date in 59.6% of 1,667 deliveries. With a supplier chosen, the page writes the message to send:
+   the lots to refuse, the trucks past the promised date, and the question where the others are.
 4. **At the shelf.** The picker types `popcorn` (or scans the label) and 300. The answer names one lot and shows the older ones
    that stay, each with the reason. A gift basket works too: `PROD001` and 50 gives one pick per part.
-5. **What we will lose.** 106,808 of 122,783 units in stock (87.0%) expire before the demand plan uses them: 5,091 have expired,
-   64,569 are too old to ship, and 37,148 sit in 36 lots that are fine today. Each lot has a suggested action, such as "Promote
-   Peppermint Lovers Basket, Chocolate Deluxe Basket or sell elsewhere". If stores took goods with 7 days left, it would be 96,760.
+5. **What we will lose.** 106,808 of 122,783 units in stock (87.0%) get too old to ship before the demand plan uses them: 5,091
+   have expired, 64,569 can no longer ship, and 37,148 sit in 36 lots that are fine today. Each lot has a suggested action, such
+   as "Promote Peppermint Lovers Basket, Chocolate Deluxe Basket or sell elsewhere". If stores took goods with 7 days left, it
+   would be 96,760.
 6. **In SCO.** Each of these lots is an open SCO issue: 98 in stock, 17 on the trucks. The issue closes when the lot is no
-   longer at risk. Business KPIs and an IRIS BI dashboard show the same figures.
+   longer at risk. Business KPIs and an IRIS BI dashboard show the figures of the stock.
 
-<img src="docs/goods-in.png" alt="Goods in: 17 lots to refuse at the dock, 110 shipments on the way, 48 overdue; each lot with its truck, value, days left on arrival and SCO issue" width="860">
+<img src="docs/goods-in.png" alt="Goods in: 17 lots to refuse at the dock, 110 shipments on the way, 48 past their ETA and 22 past the promised date; each lot with its truck, value, days left on arrival and SCO issue" width="860">
 
-<img src="docs/suppliers.png" alt="Suppliers: on time against the promised date, overdue trucks, lots to refuse with their value" width="860">
+<img src="docs/suppliers.png" alt="Suppliers: on time against the promised date, trucks past their ETA and past the promised date, lots to refuse with their value" width="860">
 
 | The handheld picker | A gift basket | Expiry at risk |
 |:---:|:---:|:---:|
 | <img src="docs/picker.png" alt="Picker: take 300 from lot 6d9a80a5; five older lots skipped, two expired and three too old to ship" width="200"> | <img src="docs/picker-kit.png" alt="Picker for 50 Classic Holiday Cookie Baskets: one pick per part" width="200"> | <img src="docs/risk.png" alt="Expiry at risk: units by reason, what-ifs, the lots with the suggested action and SCO issue" width="430"> |
+
+<img src="docs/dashboard.png" alt="IRIS BI dashboard: the stock by expiry status, product and days left, and the units that get too old before the plan uses them, by reason and product" width="860">
+
+The IRIS BI dashboard: in "Units by days left" only the bars from 22 days on can still go to a store, 53,123 units.
 
 Pictures: taken by CI from the installed application ([`screenshots.yml`](.github/workflows/screenshots.yml)).
 
@@ -190,7 +197,7 @@ SC> do ##class(FEFO.Setup).Verify()
 
 `AfterStart` deploys the KPIs and raises the issues through SCO's REST API; `Verify` prints one line per check, with PASS or
 FAIL. Then open `/fefo/ui/`. CI runs these three commands with
-[the package of every push](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ipm-package.yml) in a fresh SCO
+[the package of every push to `main`](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ipm-package.yml) in a fresh SCO
 container; version 1.1.0 was installed from the community registry the same way
 ([run 48264639087](https://github.com/anu-rich/sco-fefo-picker/actions/runs/48264639087)).
 [Details](docs/REFERENCE.md#ipm-details), also for an instance with its own data.
@@ -232,8 +239,9 @@ SCO's APIs and IRIS BI, and compares the answers with [`fefo_oracle.py`](tests/p
 | `unknown flag: --wait` | Compose is older than 2.1.1. Update it, or leave `--wait` out and wait until `docker compose ps` says `healthy`. |
 | `container ... is unhealthy` | `docker compose exec sco cat /tmp/fefo-after-start.log` shows the step that failed. |
 | `Contest dataset download failed` | The build needs raw.githubusercontent.com; the message names the file and the reason. |
+| `scbiAPI.disp` or `SC.Core.Analytics.SAM.samAPI.disp` is not in the class list | Nothing is missing. These are SCO's own REST classes: IRIS generated them inside SCO, and class lists leave generated classes out by default. In `SC`, `write ##class(%Dictionary.CompiledClass).%ExistsId("scbiAPI.disp")` prints 1, also on an SCO without this module. To see the KPIs answer, open the KPI address under [Open](#open). [More](docs/REFERENCE.md#scos-own-rest-classes) |
 
-[More](docs/REFERENCE.md#more-troubleshooting).
+[More symptoms](docs/REFERENCE.md#more-troubleshooting).
 
 ## Sources and licences
 
@@ -245,10 +253,10 @@ SCO's APIs and IRIS BI, and compares the answers with [`fefo_oracle.py`](tests/p
 
 ## How this was built
 
-This entry was written by AI coding agents (Claude, Anthropic). The repository owner set the goal, decided to take part and
-approved the publication. Because an AI wrote it, nothing here should be taken on trust: the figures on the page are
-recomputed in CI from the raw CSV files and the delivery notes by a separate program, the install runs from this README on a clean
-machine with every push, and separate review agents checked the origin of the code before it was published.
+This entry was written by AI coding agents (Claude, Anthropic) working for the repository owner, who agreed to enter it in the
+contest and to publish it. Because an AI wrote it, nothing here should be taken on trust: the figures are recomputed in CI from
+the raw files by separate programs, the install runs from this README on a clean machine with every push to `main`, and separate
+review agents have checked the origin of the code.
 
 ## License
 
