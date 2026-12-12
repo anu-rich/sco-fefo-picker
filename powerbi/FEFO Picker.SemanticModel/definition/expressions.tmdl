@@ -37,13 +37,10 @@ expression GetPages =
 		(path as text) as list =>
 		let
 		    Page = (offset as number) => GetJson(path, [limit = "500", offset = Text.From(offset)]),
-		    Pages = List.Generate(
-		        () => Page(0),
-		        each _ <> null,
-		        each if [page][nextOffset] = null then null else Page([page][nextOffset])
-		    )
+		    First = Page(0),
+		    Further = List.Skip(List.Numbers(0, Number.RoundUp(First[page][total] / 500), 500))
 		in
-		    List.Combine(List.Transform(Pages, each [items]))
+		    First[items] & List.Combine(List.Transform(Further, each Page(_)[items]))
 	lineageTag: 04e39330-bcbb-549f-a16a-95e5081d294f
 
 	annotation PBI_ResultType = Function

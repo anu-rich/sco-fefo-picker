@@ -11,7 +11,7 @@ goes out next.
 1. Install [Power BI Desktop](https://www.microsoft.com/en-us/download/details.aspx?id=58494): free, Windows, November 2026 or later.
 2. Open [`FEFO Picker.pbix`](FEFO%20Picker.pbix) with a double click. The data is in the file: no login, no SCO needed.
 3. *Home > Refresh > Data* reads the [online demo](https://fefo-picker.developer.iris-cloud.app/) again. The first time, Power BI asks
-   how to connect: choose *Anonymous*, then *Connect*.
+   how to connect: choose *Anonymous*, then *Connect*. If that first refresh ends with an error, refresh once more.
 
 **Your own installation** (the three commands of the main README): press the arrow under *Home > Transform data*, choose *Edit
 parameters*, set `SCO address` to `http://localhost:52773`, `SCO user` to `superuser` and `SCO password` to `SYS`, press *OK*, then
@@ -30,7 +30,8 @@ parameters*, set `SCO address` to `http://localhost:52773`, `SCO user` to `super
 | **Product** | Which lot goes out next, what is on the way, when does the plan run short? | choose a product at the top right |
 
 While editing, Power BI follows a button with Ctrl + click. *Supplier* and *Product* are drill-through pages: a right click on a
-supplier or a product in any chart or table, then *Drill through*, opens them too.
+supplier or a product in any chart or table, then *Drill through*, opens them too. There, *Show all suppliers* or *Show all products*
+gives you the whole list back, to choose another one.
 
 | One supplier chosen | Its trucks and lots |
 |:---:|:---:|

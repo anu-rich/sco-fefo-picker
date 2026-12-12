@@ -122,6 +122,7 @@ def expected(api):
     product = max(items, key=lambda i: i["stock"]["units"])
     facts = {"headlines": want["headlines"][0], "supplier": [supplier] + by_supplier[supplier],
              "product": [product["name"], product["stock"]["units"], next_lot(api, product["productId"])[0]]}
+    facts["trucks of"] = {k: f"with {v[3]} lots, {n(v[4])} units" for k, v in by_supplier.items()}
     return want, facts
 
 
@@ -152,6 +153,9 @@ def story(d, facts):
     d.press_button("See the trucks of this supplier")
     see("button to the supplier page", f"{name}: {late} truck{'' if late == 1 else 's'} past the promised date, {refuse} lots to refuse", f"with {lots} lots, {n(units)} units")
     d.canvas_picture("3-supplier")
+    d.press_button("Show all suppliers")             # after a drill-through the selector offers only the one item until this button is pressed
+    other = d.choose(name)
+    see("the selector after 'Show all suppliers'", f"{other}:", f"{facts['trucks of'].get(other)}")
     d.page("Expiring stock")
     see("Expiring stock", facts["headlines"][1])
     d.canvas_picture("2-expiring-stock")
@@ -159,5 +163,8 @@ def story(d, facts):
     d.drill(d.bar("What becomes of the units in stock"), "Product")
     see("drill through to " + product, f"{product}: take lot {lot} next", n(in_stock))
     d.canvas_picture("4-product")
+    d.press_button("Show all products")             # after a drill-through the selector offers only the one item until this button is pressed
+    other = d.choose(product)
+    see("the selector after 'Show all products'", f"{other}:")
     d.page("Goods in")
     return problems
