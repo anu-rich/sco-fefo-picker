@@ -45,7 +45,7 @@ the same contract that checks every request.
 | Clarity of instructions | [Install](#install): three commands; [CI](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ci.yml) runs exactly these on a clean machine with every push to `main` |
 | Developer experience | [the contract](src/FEFO/API/spec.cls), one error shape, a [Bruno collection](bruno), `zpm "install sco-fefo-picker"`; [`DispatchBase`](src/FEFO/API/DispatchBase.cls) gives any spec-first API its documentation page |
 | Applicability | [Sam's three problems](#sams-three-problems); the figures are recomputed from the raw files by separate programs in [`tests/py`](tests/py) |
-| Usability | the [demo](https://fefo-picker.developer.iris-cloud.app/), also on a phone: the picker page is made for a handheld |
+| Usability | the [demo](https://fefo-picker.developer.iris-cloud.app/), also on a phone: the picker page is made for a handheld, and the [screenshot run](.github/scripts/screenshots.py) checks that every page fits 390 px |
 
 ## Sam's three problems
 

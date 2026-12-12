@@ -140,8 +140,10 @@ with sync_playwright() as p:
         for name, path, ready in (
                 ('home', '/fefo/ui/', "document.querySelectorAll('#answers li').length === 4 && document.getElementById('t-risk').textContent.includes('%')"),
                 ('goods-in', '/fefo/ui/goods-in.html', "!!document.querySelector('#suppliers button')"),
+                ('picker', '/fefo/ui/picker.html?product=popcorn&quantity=300', "!!document.querySelector('#result table')"),
                 ('risk', '/fefo/ui/risk.html', "!!document.querySelector('#lots td.mono') && document.querySelectorAll('#products tr').length > 10"),
-                ('api', '/fefo/ui/api.html', "document.querySelectorAll('details.op').length > 20")):
+                ('api', '/fefo/ui/api.html', "document.querySelectorAll('details.op').length > 20"),
+                ('docs', '/fefo/api/v1/docs', "document.querySelectorAll('details.op').length > 20")):
             page = open_page(phone, path, ready)
             width, height = page.evaluate('[document.documentElement.scrollWidth, document.documentElement.scrollHeight]')
             save(name + '-phone', page, clip={'x': 0, 'y': 0, 'width': 390, 'height': min(height, 3600)}, full_page=True)
