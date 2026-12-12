@@ -1,0 +1,113 @@
+/// What the basket demand plan needs of each part until its last day, day by day over the stock and the lots on the way
+/// (GET /fefo/api/v1/expiry-risk/products).
+table 'Demand plan'
+	lineageTag: c71e4514-4edd-5379-904a-c97459c412d6
+
+	/// Units the basket demand plan needs.
+	measure 'Planned demand' = SUM ( 'Demand plan'[Needed] )
+		formatString: #,0
+		lineageTag: 373548d1-7836-5739-8c19-f3289fe94dd7
+
+	/// Units of it that the stock and the accepted lots on the way cover.
+	measure 'Demand covered' = SUM ( 'Demand plan'[Covered] )
+		formatString: #,0
+		lineageTag: 36c5c97d-963d-559d-9133-7560c7e39392
+
+	/// Units of it that nothing covers yet.
+	measure 'Demand short' = SUM ( 'Demand plan'[Short] )
+		formatString: #,0
+		lineageTag: 8c4e000e-c2fa-5917-b287-3183f70ba20d
+
+	measure 'Card demand short' = COALESCE ( [Demand short], 0 )
+		formatString: #,0
+		isHidden
+		lineageTag: a87ad789-c323-5245-89f5-3fd24f8ab3ee
+
+	measure 'Note demand' =
+			"of " & FORMAT ( COALESCE ( [Planned demand], 0 ), "#,0" ) & " units planned"
+			    & IF ( HASONEVALUE ( Products[Product] ) && [Demand short] > 0, "; first on " & FORMAT ( SELECTEDVALUE ( 'Demand plan'[Short from] ), "d mmmm" ), "" )
+		isHidden
+		lineageTag: e27585b6-94c2-5125-a25a-003d9aec8111
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		lineageTag: e4f833c5-3070-5e98-89b4-0ae1c45cba1b
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	/// Units the basket demand plan needs, exploded through the bill of materials.
+	column Needed
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 78433769-6428-5bc6-bcca-2b8792c02d45
+		summarizeBy: none
+		sourceColumn: Needed
+
+		annotation SummarizationSetBy = User
+
+	/// Units of that demand met by the stock and the accepted lots on the way.
+	column Covered
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: edde42a9-b51b-546b-a758-3bcc97692c22
+		summarizeBy: none
+		sourceColumn: Covered
+
+		annotation SummarizationSetBy = User
+
+	/// Units of that demand nothing covers yet.
+	column Short
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 4110d809-8e7b-5645-9bb2-0280a856b4b9
+		summarizeBy: none
+		sourceColumn: Short
+
+		annotation SummarizationSetBy = User
+
+	/// First day with too little stock.
+	column 'Short from'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 45e0d972-25dd-585f-95ac-365583ffad7e
+		summarizeBy: none
+		sourceColumn: Short from
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// SCO's lower inventory threshold.
+	column 'Reorder point'
+		dataType: int64
+		formatString: #,0
+		lineageTag: d65dd637-bcfe-551e-a1e8-e34e8584c01c
+		summarizeBy: none
+		sourceColumn: Reorder point
+
+		annotation SummarizationSetBy = User
+
+	partition 'Demand plan' = m
+		mode: import
+		source =
+				let
+				    ToDate = (t) => if t = null then null else Date.FromText(t, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    Rows = List.Transform(GetPages("fefo/api/v1/expiry-risk/products"), (p) => [
+				        #"Product ID" = p[productId],
+				        Needed = p[demand],
+				        Covered = p[used],
+				        Short = p[shortage],
+				        #"Short from" = ToDate(p[firstShortageDate]),
+				        #"Reorder point" = p[lowerThreshold]
+				    ]),
+				    Result = Table.FromRecords(Rows, type table [#"Product ID" = text, Needed = Int64.Type, Covered = Int64.Type, Short = Int64.Type, #"Short from" = date, #"Reorder point" = Int64.Type])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

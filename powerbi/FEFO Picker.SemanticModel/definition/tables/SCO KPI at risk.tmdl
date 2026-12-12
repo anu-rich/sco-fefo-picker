@@ -1,0 +1,33 @@
+/// The Business KPI FEFOUnitsAtRisk as SCO computes it, by product
+/// (GET /api/SC/scbi/v1/kpi/values/FEFOUnitsAtRisk?expandDimension=product).
+table 'SCO KPI at risk'
+	isHidden
+	lineageTag: 465afbc7-854e-5224-9774-66c77cd67a3b
+
+	column Product
+		dataType: string
+		lineageTag: 55628603-cdd4-5b93-99d3-4f228c5ebe43
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	column Units
+		dataType: int64
+		formatString: #,0
+		lineageTag: b8bfefb9-cfc7-5d9d-b955-c6f1a36aaa54
+		summarizeBy: none
+		sourceColumn: Units
+
+		annotation SummarizationSetBy = User
+
+	partition 'SCO KPI at risk' = m
+		mode: import
+		source =
+				let
+				    Values = GetJson("api/SC/scbi/v1/kpi/values/FEFOUnitsAtRisk", [expandDimension = "product"])[values],
+				    Result = Table.FromRecords(List.Transform(Values, each [Product = [label], Units = [value]]), type table [Product = text, Units = Int64.Type])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

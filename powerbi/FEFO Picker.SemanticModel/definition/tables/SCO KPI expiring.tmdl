@@ -1,0 +1,42 @@
+/// The Business KPI FEFOExpiringUnitsPct as SCO computes it, by product: units with 1 to 21 days left out of all units in stock
+/// (GET /api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct?expandDimension=product). SCO rounds the percentage up, so its parts are read.
+table 'SCO KPI expiring'
+	isHidden
+	lineageTag: ce453afc-b15c-5475-a03b-3c8a38f608bb
+
+	column Product
+		dataType: string
+		lineageTag: 20b46a14-8e1d-53dd-9a11-67024c6d5878
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	column 'Expiring units'
+		dataType: int64
+		formatString: #,0
+		lineageTag: a2a9a79d-09ec-558a-ab32-f8e0e355b80b
+		summarizeBy: none
+		sourceColumn: Expiring units
+
+		annotation SummarizationSetBy = User
+
+	column 'Units in stock'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 16fd6a56-3695-594a-8687-3da1be1e4bf3
+		summarizeBy: none
+		sourceColumn: Units in stock
+
+		annotation SummarizationSetBy = User
+
+	partition 'SCO KPI expiring' = m
+		mode: import
+		source =
+				let
+				    Values = GetJson("api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct", [expandDimension = "product"])[values],
+				    Result = Table.FromRecords(List.Transform(Values, each [Product = [label], #"Expiring units" = [details][rawValue], #"Units in stock" = [details][baseValue]]), type table [Product = text, #"Expiring units" = Int64.Type, #"Units in stock" = Int64.Type])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

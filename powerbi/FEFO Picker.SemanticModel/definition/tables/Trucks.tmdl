@@ -1,0 +1,242 @@
+/// SCO supply shipments that have left the supplier and have not arrived, one row each.
+table Trucks
+	lineageTag: ae7e337b-2721-5f18-a6ea-0932a75fb3b5
+
+	/// Trucks that carry at least one lot of the selection.
+	measure 'Trucks on the way' = COUNTROWS ( SUMMARIZE ( 'Lots on the way', Trucks[Shipment ID] ) )
+		formatString: #,0
+		lineageTag: b5efb236-ce99-5b23-a899-31bd7d77d364
+
+	/// Trucks that have not arrived although the date the supplier promised has passed.
+	measure 'Trucks past the promised date' = CALCULATE ( [Trucks on the way], KEEPFILTERS ( Trucks[Days past promise] > 0 ) )
+		formatString: #,0
+		lineageTag: 852479e8-3dab-53b0-93a3-4fc10587f223
+
+	/// Trucks that have not arrived although their estimated arrival has passed; many of them are still within the promise.
+	measure 'Trucks past their ETA' = CALCULATE ( [Trucks on the way], KEEPFILTERS ( Trucks[Days past ETA] > 0 ) )
+		formatString: #,0
+		lineageTag: f265f974-b00f-5c3b-ad3d-25f0a021ceba
+
+	/// Days past the promised date, the worst truck.
+	measure 'Longest past the promise' = MAXX ( 'Lots on the way', RELATED ( Trucks[Days past promise] ) )
+		formatString: #,0
+		lineageTag: 1010838c-76d8-5046-9e7c-3725e0a68a69
+
+	measure 'Note trucks' = "with " & FORMAT ( COALESCE ( [Lots arriving], 0 ), "#,0" ) & " lots, " & FORMAT ( COALESCE ( [Units arriving], 0 ), "#,0" ) & " units"
+		isHidden
+		lineageTag: 2df2351c-ecd9-59bb-8af8-fd3ebae012cf
+
+	measure 'Note longest' =
+			IF ( COALESCE ( [Longest past the promise], 0 ) = 0, "", "the longest by " & [Longest past the promise] & " days; " )
+			    & COALESCE ( [Trucks past their ETA], 0 ) & " past their ETA"
+		isHidden
+		lineageTag: 50a62937-fde4-5727-bd0e-77587eef219b
+
+	column 'Shipment ID'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 6d865dbf-efe7-54cb-86f4-4da993cafba1
+		summarizeBy: none
+		sourceColumn: Shipment ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Supplier ID'
+		dataType: string
+		isHidden
+		lineageTag: 828af84c-02bc-5249-8d4f-bf6ea65612f2
+		summarizeBy: none
+		sourceColumn: Supplier ID
+
+		annotation SummarizationSetBy = User
+
+	/// First 8 characters of the SCO supply shipment's uid.
+	column Truck
+		dataType: string
+		lineageTag: 7baa3c05-a007-5f47-a571-68ae25e43d14
+		summarizeBy: none
+		sourceColumn: Truck
+
+		annotation SummarizationSetBy = User
+
+	/// The supplier's UBL document that names the lots.
+	column 'Despatch advice'
+		dataType: string
+		lineageTag: 3394a62d-c217-59b4-8d82-5003085f1e72
+		summarizeBy: none
+		sourceColumn: Despatch advice
+
+		annotation SummarizationSetBy = User
+
+	column Carrier
+		dataType: string
+		lineageTag: cc5c29c0-df58-5b7d-8fbc-ab297517f9ce
+		summarizeBy: none
+		sourceColumn: Carrier
+
+		annotation SummarizationSetBy = User
+
+	column Left
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 1e792771-969d-519b-95bb-8c82001a4533
+		summarizeBy: none
+		sourceColumn: Left
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Delivery date the supplier committed to.
+	column Promised
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 122ef03a-58ea-5479-9e81-c4a92752fb67
+		summarizeBy: none
+		sourceColumn: Promised
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Delivery date CrunchCo asked for.
+	column Requested
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 54021757-7ee2-5c35-9ee6-7a20e26c4b20
+		summarizeBy: none
+		sourceColumn: Requested
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Estimated arrival on the despatch advice.
+	column ETA
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 9b633a4f-25d2-50eb-b3fd-b5ec1f575b61
+		summarizeBy: none
+		sourceColumn: ETA
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Expected arrival: the ETA, or today once the ETA has passed.
+	column Arrives
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 765ced70-8de4-5917-a330-269a1994e541
+		summarizeBy: none
+		sourceColumn: Arrives
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Expected arrival as a short text for charts.
+	column 'Arrival day'
+		dataType: string
+		lineageTag: 51b4ec68-45ff-587a-aab9-62dc4aed5e0c
+		summarizeBy: none
+		sourceColumn: Arrival day
+		sortByColumn: Arrives
+
+		annotation SummarizationSetBy = User
+
+	/// Estimated arrival as a short text for charts.
+	column 'Due day'
+		dataType: string
+		lineageTag: 03045018-df4d-5363-88c6-b5408a703920
+		summarizeBy: none
+		sourceColumn: Due day
+		sortByColumn: ETA
+
+		annotation SummarizationSetBy = User
+
+	/// Days since the date the supplier promised; only this is held against the supplier.
+	column 'Days past promise'
+		dataType: int64
+		formatString: #,0;-#,0;""
+		lineageTag: 65b338ce-99a6-548e-904c-c5b1b1843450
+		summarizeBy: none
+		sourceColumn: Days past promise
+
+		annotation SummarizationSetBy = User
+
+	/// Days since the estimated arrival.
+	column 'Days past ETA'
+		dataType: int64
+		formatString: #,0;-#,0;""
+		lineageTag: c28e5fdb-3b58-5bb3-a2a1-c3629dd90065
+		summarizeBy: none
+		sourceColumn: Days past ETA
+
+		annotation SummarizationSetBy = User
+
+	/// Days from the as-of date to the ETA; negative once it has passed.
+	column 'Due in'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 0f75359b-2f0c-5fc9-bd0c-1351140f4d7d
+		summarizeBy: none
+		sourceColumn: Due in
+
+		annotation SummarizationSetBy = User
+
+	column Arrival
+		dataType: string
+		lineageTag: 3379701f-d4ea-509d-a111-b38d041a4682
+		summarizeBy: none
+		sourceColumn: Arrival
+		sortByColumn: 'Arrival order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Arrival order'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: ddc77992-a596-593c-951b-077260466c72
+		summarizeBy: none
+		sourceColumn: Arrival order
+
+		annotation SummarizationSetBy = User
+
+	partition Trucks = m
+		mode: import
+		source =
+				let
+				    ToDate = (t) => if t = null then null else Date.FromText(t, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    Rows = List.Transform(#"Despatch advices", (a) =>
+				        let
+				            arrives = ToDate(a[expectedArrival]),
+				            when = if a[overdueDays] > 0 then {"Past its ETA", 1} else if a[expectedArrival] = a[asOf] then {"ETA today", 2} else {"ETA later", 3}
+				        in
+				            [
+				                #"Shipment ID" = a[shipmentId],
+				                #"Supplier ID" = a[supplier][id],
+				                Truck = Text.Start(a[shipmentId], 8),
+				                #"Despatch advice" = a[id],
+				                Carrier = a[carrier][name],
+				                Left = ToDate(a[despatchDate]),
+				                Promised = ToDate(a[promisedDelivery]),
+				                Requested = ToDate(a[requestedDelivery]),
+				                ETA = ToDate(a[estimatedArrival]),
+				                Arrives = arrives,
+				                #"Arrival day" = Date.ToText(arrives, [Format = "d MMM", Culture = "en-US"]),
+				                #"Due day" = Date.ToText(ToDate(a[estimatedArrival]), [Format = "d MMM", Culture = "en-US"]),
+				                #"Days past promise" = List.Max({0, Duration.Days(ToDate(a[asOf]) - ToDate(a[promisedDelivery]))}),
+				                #"Days past ETA" = a[overdueDays],
+				                #"Due in" = Duration.Days(ToDate(a[estimatedArrival]) - ToDate(a[asOf])),
+				                Arrival = when{0},
+				                #"Arrival order" = when{1}
+				            ]),
+				    Result = Table.FromRecords(Rows, type table [#"Shipment ID" = text, #"Supplier ID" = text, Truck = text, #"Despatch advice" = text, Carrier = text, Left = date, Promised = date, Requested = date, ETA = date, Arrives = date, #"Arrival day" = text, #"Due day" = text, #"Days past promise" = Int64.Type, #"Days past ETA" = Int64.Type, #"Due in" = Int64.Type, Arrival = text, #"Arrival order" = Int64.Type])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

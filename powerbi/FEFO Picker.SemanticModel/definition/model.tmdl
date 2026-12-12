@@ -1,0 +1,27 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["SCO address", "SCO user", "SCO password", "GetJson", "GetPages", "Despatch advices", "Snapshot", "Suppliers", "Trucks", "Lots on the way", "Products", "Demand plan", "SCO issues", "Lots", "Lots at risk", "SCO KPI at risk", "SCO KPI expiring"]
+
+ref table Snapshot
+ref table Suppliers
+ref table Trucks
+ref table 'Lots on the way'
+ref table Products
+ref table 'Demand plan'
+ref table Stock
+ref table 'SCO issues'
+ref table Lots
+ref table 'Lots at risk'
+ref table 'SCO KPI at risk'
+ref table 'SCO KPI expiring'
+
+ref cultureInfo en-US

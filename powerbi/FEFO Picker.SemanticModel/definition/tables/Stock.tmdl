@@ -1,0 +1,383 @@
+/// Every unit in stock and what becomes of it. A lot the plan uses only in part has two rows, one per outcome; the units add up
+/// to the stock. Built from Lots and Lots at risk.
+table Stock
+	lineageTag: 2e2e34cf-2fff-53ad-95ae-7d27aa9d511a
+
+	measure 'Units in stock' = SUM ( Stock[Units] )
+		formatString: #,0
+		lineageTag: 0237ed06-40b3-5f41-ac7f-386ce6939845
+
+	/// Business KPI FEFOUnitsAtRisk, computed inside SCO.
+	measure 'SCO KPI units at risk' = SUM ( 'SCO KPI at risk'[Units] )
+		formatString: #,0
+		lineageTag: 5f04d7c1-54bc-56cd-8d3c-c8bf4c7f2ca5
+
+	/// Business KPI FEFOExpiringUnitsPct, computed inside SCO: share of units with 1 to 21 days left.
+	measure 'SCO KPI expiring share' = DIVIDE ( SUM ( 'SCO KPI expiring'[Expiring units] ), SUM ( 'SCO KPI expiring'[Units in stock] ) )
+		formatString: 0.0%
+		lineageTag: fc91704f-3927-5931-8c07-ffca751b8bf5
+
+	/// Units that get too old to ship (21 days or fewer left) before the demand plan uses them.
+	measure 'Units at risk' = CALCULATE ( [Units in stock], KEEPFILTERS ( Stock[Outcome] <> "Used in time" ) )
+		formatString: #,0
+		lineageTag: ca037117-2f77-5876-8d3e-5d85599584b7
+
+	measure 'Share at risk' = DIVIDE ( [Units at risk], [Units in stock] )
+		formatString: 0.0%
+		lineageTag: 548ce308-72eb-5763-b150-fe219be2907f
+
+	measure 'Lots at risk' = CALCULATE ( DISTINCTCOUNT ( Stock[Lot ID] ), KEEPFILTERS ( Stock[Outcome] <> "Used in time" ) )
+		formatString: #,0
+		lineageTag: 76e5a53e-ae4d-5833-a7ef-8d2bbe3aa7b9
+
+	measure 'Card units at risk' = COALESCE ( [Units at risk], 0 )
+		formatString: #,0
+		isHidden
+		lineageTag: 5f1811bc-e882-5c54-9e32-77ace052e7e3
+
+	measure 'Note at risk' = FORMAT ( COALESCE ( [Share at risk], 0 ), "0.0%" ) & " of the stock, in " & COALESCE ( [Lots at risk], 0 ) & " lots"
+		isHidden
+		lineageTag: 6a3f9604-b4aa-50f4-9b34-075dd48e43dc
+
+	measure 'Pick colour' = IF ( SELECTEDVALUE ( Stock[Pick] ) = "Take next", "#DDF0E3", "#FFFFFF" )
+		isHidden
+		lineageTag: 63854bb6-00c0-5ade-b602-7790266b804f
+
+	measure 'Units expired' = COALESCE ( CALCULATE ( [Units in stock], KEEPFILTERS ( Stock[Outcome] = "Expired" ) ), 0 )
+		formatString: #,0
+		lineageTag: fe88391d-cec7-57e7-9326-222ffe7d98f2
+
+	measure 'Units too close' = COALESCE ( CALCULATE ( [Units in stock], KEEPFILTERS ( Stock[Outcome] = "Too close to expiry to ship" ) ), 0 )
+		formatString: #,0
+		lineageTag: b32c41c0-d8f0-5143-9785-aeb1911fe784
+
+	measure 'Units not used in time' = COALESCE ( CALCULATE ( [Units in stock], KEEPFILTERS ( Stock[Outcome] = "Good today, not used in time" ) ), 0 )
+		formatString: #,0
+		lineageTag: de003f67-1055-5c7c-8bdf-041c0b54edab
+
+	measure 'Units used in time' = COALESCE ( CALCULATE ( [Units in stock], KEEPFILTERS ( Stock[Outcome] = "Used in time" ) ), 0 )
+		formatString: #,0
+		lineageTag: 971ed733-9f96-5437-88b0-2a8372659983
+
+	measure 'Note expired' = COALESCE ( CALCULATE ( DISTINCTCOUNT ( Stock[Lot ID] ), KEEPFILTERS ( Stock[Outcome] = "Expired" ) ), 0 ) & " lots; pull them today"
+		isHidden
+		lineageTag: 820d8e8f-4d1d-5ec2-a8c4-95e0e2a2d80d
+
+	measure 'Note too close' = COALESCE ( CALCULATE ( DISTINCTCOUNT ( Stock[Lot ID] ), KEEPFILTERS ( Stock[Outcome] = "Too close to expiry to ship" ) ), 0 ) & " lots with 1 to 21 days left; mark down or donate"
+		isHidden
+		lineageTag: a3261663-742d-5494-bcef-1aa010558f88
+
+	measure 'Note not used' = COALESCE ( CALCULATE ( DISTINCTCOUNT ( Stock[Lot ID] ), KEEPFILTERS ( Stock[Outcome] = "Good today, not used in time" ) ), 0 ) & " lots; promote their baskets now"
+		isHidden
+		lineageTag: 975205f6-7cd1-5abf-b9ae-bc9c45ab0366
+
+	measure 'Note used' = FORMAT ( DIVIDE ( [Units used in time], [Units in stock] ), "0.0%" ) & " of the stock"
+		isHidden
+		lineageTag: af6ba84f-3d12-55a5-86ac-ddd5034835c3
+
+	measure 'Stock headline' =
+			VAR lost = COALESCE ( [Units at risk], 0 )
+			RETURN
+			    IF (
+			        lost = 0,
+			        "Every unit is used before it is too old to ship",
+			        FORMAT ( lost, "#,0" ) & " of " & FORMAT ( [Units in stock], "#,0" ) & " units get too old to ship"
+			    )
+		lineageTag: fb7d98bd-a918-5a28-bbdf-4b1384d35ac5
+
+	measure 'Stock subline' = "As of " & [As of text] & ". Too old means 21 days or fewer left before the basket demand plan uses them."
+		isHidden
+		lineageTag: f303d461-5fbf-5c3f-b3fc-69d2f5ab891c
+
+	/// SCO's uid of the ProductInventory record.
+	column 'Lot ID'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		lineageTag: b0c9a3fe-779c-5e01-b786-d552c0fca447
+		summarizeBy: none
+		sourceColumn: [Lot ID]
+
+		annotation SummarizationSetBy = User
+
+	column 'Product ID'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		lineageTag: 81867e8a-f3c6-52e2-9410-50d88e6ffe6f
+		summarizeBy: none
+		sourceColumn: [Product ID]
+
+		annotation SummarizationSetBy = User
+
+	/// First 8 characters of SCO's uid, as on the picker page.
+	column Lot
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: 34144a8b-75dd-575d-a6a4-8a84c053d3fe
+		summarizeBy: none
+		sourceColumn: [Lot]
+
+		annotation SummarizationSetBy = User
+
+	column Units
+		dataType: int64
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		formatString: #,0
+		lineageTag: 1d304659-417b-5b29-b666-cac09c50211d
+		summarizeBy: none
+		sourceColumn: [Units]
+
+		annotation SummarizationSetBy = User
+
+	column Expires
+		dataType: dateTime
+		isNameInferred
+		isDataTypeInferred
+		formatString: d mmm yyyy
+		lineageTag: 8b8b0e48-0a1a-5c3a-a331-d51c64ca491b
+		summarizeBy: none
+		sourceColumn: [Expires]
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Calendar days from the as-of date to the expiry date.
+	column 'Days left'
+		dataType: int64
+		isNameInferred
+		isDataTypeInferred
+		formatString: #,0
+		lineageTag: a29e982e-bac8-54d9-9044-2e07f4855d8e
+		summarizeBy: none
+		sourceColumn: [Days left]
+
+		annotation SummarizationSetBy = User
+
+	/// What happens to these units: expired, too close to ship, not used in time, or used in time.
+	column Outcome
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: 665926a4-8205-501d-b0dc-dee235d8bb60
+		summarizeBy: none
+		sourceColumn: [Outcome]
+		sortByColumn: 'Outcome order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Outcome order'
+		dataType: int64
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		formatString: #,0
+		lineageTag: 61744fc8-08da-5489-a72a-6262ace69314
+		summarizeBy: none
+		sourceColumn: [Outcome order]
+
+		annotation SummarizationSetBy = User
+
+	/// When to act, from the severity of the lot's SCO issue.
+	column Act
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: 0e01cb3c-0e6e-56f9-adfb-57756b21c391
+		summarizeBy: none
+		sourceColumn: [Act]
+		sortByColumn: 'Act order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Act order'
+		dataType: int64
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		formatString: #,0
+		lineageTag: 6d21b23e-537d-5db1-a57f-13ae84897511
+		summarizeBy: none
+		sourceColumn: [Act order]
+
+		annotation SummarizationSetBy = User
+
+	column 'What to do'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: 5c847b34-e2ad-53e3-a0c8-2a15229ce298
+		summarizeBy: none
+		sourceColumn: [What to do]
+
+		annotation SummarizationSetBy = User
+
+	/// The text of the SCO issue.
+	column 'Suggested action'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: e9896b97-0696-53c3-a3bc-dd32ddcdc618
+		summarizeBy: none
+		sourceColumn: [Suggested action]
+
+		annotation SummarizationSetBy = User
+
+	/// Last day the lot has more than 21 days left.
+	column 'Last ship day'
+		dataType: dateTime
+		isNameInferred
+		isDataTypeInferred
+		formatString: d mmm yyyy
+		lineageTag: d353fcab-25a9-5146-b531-cc766470ae6f
+		summarizeBy: none
+		sourceColumn: [Last ship day]
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// uid of the issue in SCO.
+	column 'SCO issue'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		lineageTag: df2c6226-4075-5920-9cc9-3f901c7d5306
+		summarizeBy: none
+		sourceColumn: [SCO issue]
+
+		annotation SummarizationSetBy = User
+
+	/// The picker's view of the lot: take next, later, or never.
+	column Pick
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: 62dba0d5-9587-56a8-a7ff-11379455e54d
+		summarizeBy: none
+		sourceColumn: [Pick]
+
+		annotation SummarizationSetBy = User
+
+	column 'Lot order'
+		dataType: int64
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		formatString: #,0
+		lineageTag: d6d928bc-694d-5e6a-8c9d-a8b4fd59f642
+		summarizeBy: none
+		sourceColumn: [Lot order]
+
+		annotation SummarizationSetBy = User
+
+	/// Expiry date and lot, for charts in picking order.
+	column 'Lot label'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: 166cffbd-2fa0-5984-b3c9-2ab11f02060e
+		summarizeBy: none
+		sourceColumn: [Lot label]
+		sortByColumn: 'Lot order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Shelf life order'
+		dataType: int64
+		isNameInferred
+		isDataTypeInferred
+		isHidden
+		formatString: #,0
+		lineageTag: 92c9a31c-0ea5-5021-b8b9-3845230b6363
+		summarizeBy: none
+		sourceColumn: [Shelf life order]
+
+		annotation SummarizationSetBy = User
+
+	/// Days left in groups; a store takes nothing with 21 days or fewer.
+	column 'Shelf life left'
+		dataType: string
+		isNameInferred
+		isDataTypeInferred
+		lineageTag: d55c4e92-6e97-587e-b9de-1d5a9a02736e
+		summarizeBy: none
+		sourceColumn: [Shelf life left]
+		sortByColumn: 'Shelf life order'
+
+		annotation SummarizationSetBy = User
+
+	partition Stock = calculated
+		mode: import
+		source =
+				VAR Lost =
+				    SELECTCOLUMNS (
+				        FILTER ( 'Lots at risk', 'Lots at risk'[Units at risk] > 0 ),
+				        "Lot ID", 'Lots at risk'[Lot ID],
+				        "Product ID", RELATED ( Lots[Product ID] ),
+				        "Lot", RELATED ( Lots[Lot] ),
+				        "Units", 'Lots at risk'[Units at risk],
+				        "Expires", RELATED ( Lots[Expires] ),
+				        "Days left", RELATED ( Lots[Days left] ),
+				        "Outcome", 'Lots at risk'[Outcome],
+				        "Outcome order", 'Lots at risk'[Outcome order],
+				        "Act", 'Lots at risk'[Act],
+				        "Act order", 'Lots at risk'[Act order],
+				        "What to do", 'Lots at risk'[What to do],
+				        "Suggested action", 'Lots at risk'[Suggested action],
+				        "Last ship day", 'Lots at risk'[Last ship day],
+				        "SCO issue", 'Lots at risk'[SCO issue],
+				        "Pick", RELATED ( Lots[Pick] ),
+				        "Lot order", 1000 * INT ( RELATED ( Lots[Expires] ) ) + RELATED ( Lots[Lot order] )
+				    )
+				VAR Used =
+				    SELECTCOLUMNS (
+				        FILTER (
+				            ADDCOLUMNS ( Lots, "@used", Lots[Quantity] - SUMX ( RELATEDTABLE ( 'Lots at risk' ), 'Lots at risk'[Units at risk] ) ),
+				            [@used] > 0
+				        ),
+				        "Lot ID", Lots[Lot ID],
+				        "Product ID", Lots[Product ID],
+				        "Lot", Lots[Lot],
+				        "Units", [@used],
+				        "Expires", Lots[Expires],
+				        "Days left", Lots[Days left],
+				        "Outcome", "Used in time",
+				        "Outcome order", 4,
+				        "Act", "No action",
+				        "Act order", 4,
+				        "What to do", "Ship as planned",
+				        "Suggested action", BLANK (),
+				        "Last ship day", BLANK (),
+				        "SCO issue", BLANK (),
+				        "Pick", Lots[Pick],
+				        "Lot order", 1000 * INT ( Lots[Expires] ) + Lots[Lot order]
+				    )
+				VAR Labelled =
+				    ADDCOLUMNS (
+				        UNION ( Lost, Used ),
+				        "Lot label", FORMAT ( [Expires], "d mmm" ) & " / " & [Lot],
+				        "Shelf life order",
+				            SWITCH (
+				                TRUE (),
+				                [Days left] <= 0, 1,
+				                [Days left] <= 7, 2,
+				                [Days left] <= 14, 3,
+				                [Days left] <= 21, 4,
+				                [Days left] <= 28, 5,
+				                [Days left] <= 42, 6,
+				                7
+				            )
+				    )
+				RETURN
+				    ADDCOLUMNS (
+				        Labelled,
+				        "Shelf life left", SWITCH ( [Shelf life order], 1, "Expired", 2, "1-7 days", 3, "8-14", 4, "15-21", 5, "22-28", 6, "29-42", "43 or more" )
+				    )

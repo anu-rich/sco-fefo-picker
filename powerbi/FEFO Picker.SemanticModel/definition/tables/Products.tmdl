@@ -1,0 +1,126 @@
+/// The parts CrunchCo keeps in stock, with the lot to pick next (GET /fefo/api/v1/items).
+table Products
+	lineageTag: fd515a43-6172-5368-870e-5751a298f7cf
+
+	/// Units in lots with more than 21 days left today.
+	measure 'Units that can ship' = SUM ( Products[Can ship today] )
+		formatString: #,0
+		lineageTag: ea895936-8b14-563c-86f8-4cc215247843
+
+	measure 'Note can ship' = FORMAT ( COALESCE ( [Units that can ship], 0 ), "#,0" ) & " of them can ship today"
+		isHidden
+		lineageTag: 8753e278-c704-5ff8-9e09-c43b51dfd482
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 02605518-5c9f-572b-9aa3-019501a20495
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	/// Product name in SCO.
+	column Product
+		dataType: string
+		lineageTag: e18242f6-6529-51b0-a223-59f6eb6c6c6e
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	/// Product category in SCO.
+	column Category
+		dataType: string
+		lineageTag: cb20c38f-a64a-5653-a5f9-98b9e7283231
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	/// The gift baskets that use this part.
+	column Baskets
+		dataType: string
+		lineageTag: 41c971be-183b-50df-a961-125f328668a4
+		summarizeBy: none
+		sourceColumn: Baskets
+
+		annotation SummarizationSetBy = User
+
+	/// Units in lots with more than 21 days left.
+	column 'Can ship today'
+		dataType: int64
+		formatString: #,0
+		lineageTag: a3a83fc1-6399-5b91-9604-6e9ab592ae5d
+		summarizeBy: none
+		sourceColumn: Can ship today
+
+		annotation SummarizationSetBy = User
+
+	/// The lot to pick next: first expired, first out, never one that is too close to expiry.
+	column 'Next lot'
+		dataType: string
+		lineageTag: ebcd5104-7626-55e0-8c87-a47f88f8d1c8
+		summarizeBy: none
+		sourceColumn: Next lot
+
+		annotation SummarizationSetBy = User
+
+	column 'Next lot units'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 977a7cea-aeaf-5b23-a9bb-ba34b247fff5
+		summarizeBy: none
+		sourceColumn: Next lot units
+
+		annotation SummarizationSetBy = User
+
+	column 'Next lot expires'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 2c3723a5-d4d2-5a1e-9c94-8c80d68f1e74
+		summarizeBy: none
+		sourceColumn: Next lot expires
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Next lot days left'
+		dataType: int64
+		formatString: #,0
+		lineageTag: b3d4004b-1628-5cd5-8a61-e5c3ba06084f
+		summarizeBy: none
+		sourceColumn: Next lot days left
+
+		annotation SummarizationSetBy = User
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Items = GetPages("fefo/api/v1/items"),
+				    Kits = List.Select(Items, each [kind] = "kit"),
+				    BasketsOf = (id as text) => Text.Combine(List.Transform(List.Select(Kits, each List.Contains(List.Transform([components], each [productId]), id)), each [name]), ", "),
+				    ToDate = (t) => if t = null then null else Date.FromText(t, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    Rows = List.Transform(List.Select(Items, each [kind] = "part"), (item) =>
+				        let
+				            next = item[nextLot]
+				        in
+				            [
+				                #"Product ID" = item[productId],
+				                Product = item[name],
+				                Category = item[category],
+				                Baskets = BasketsOf(item[productId]),
+				                #"Can ship today" = item[stock][pickableUnits],
+				                #"Next lot" = if next = null then null else next[lot],
+				                #"Next lot units" = if next = null then null else next[available],
+				                #"Next lot expires" = if next = null then null else ToDate(next[expirationDate]),
+				                #"Next lot days left" = if next = null then null else next[daysLeft]
+				            ]),
+				    Result = Table.FromRecords(Rows, type table [#"Product ID" = text, Product = text, Category = text, Baskets = text, #"Can ship today" = Int64.Type, #"Next lot" = text, #"Next lot units" = Int64.Type, #"Next lot expires" = date, #"Next lot days left" = Int64.Type])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

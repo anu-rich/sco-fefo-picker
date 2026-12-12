@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "FEFO Picker"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "5fd37d70-4160-5a1e-88d2-96bf7fdf64e6"
+  }
+}

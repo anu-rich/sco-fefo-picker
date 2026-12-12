@@ -1,0 +1,82 @@
+/// Issues read from SCO's own Data API (GET /api/SC/scdata/v1/issues): one per lot at risk and one per lot to refuse.
+table 'SCO issues'
+	lineageTag: 968a12a7-b388-5a83-b244-3cd5b2d9d680
+
+	measure 'Open SCO issues' = CALCULATE ( COUNTROWS ( 'SCO issues' ), 'SCO issues'[Status] = "open" )
+		formatString: #,0
+		lineageTag: 9707283e-70b6-52fa-bfae-10b38ade1f55
+
+	/// uid of the issue in SCO.
+	column Issue
+		dataType: string
+		isKey
+		lineageTag: 8e73f3b3-dce5-5b2f-b758-e7a941b97e63
+		summarizeBy: none
+		sourceColumn: Issue
+
+		annotation SummarizationSetBy = User
+
+	/// 1 act today, 2 this week, 3 plan ahead.
+	column Severity
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2e822e9b-11a3-5241-affe-9415551f09fb
+		summarizeBy: none
+		sourceColumn: Severity
+
+		annotation SummarizationSetBy = User
+
+	column Status
+		dataType: string
+		lineageTag: 93193040-e3c4-5064-b4bc-c541dde766fa
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = User
+
+	column 'Issue text'
+		dataType: string
+		lineageTag: 0bc546cd-4f0e-50ae-8900-3426f2439533
+		summarizeBy: none
+		sourceColumn: Issue text
+
+		annotation SummarizationSetBy = User
+
+	/// Status and severity in one text, for tables.
+	column 'SCO issue state'
+		dataType: string
+		lineageTag: ad9feef8-1150-5d72-ab4e-f21e38e2e7a9
+		summarizeBy: none
+		sourceColumn: SCO issue state
+
+		annotation SummarizationSetBy = User
+
+	column 'Raised for'
+		dataType: string
+		lineageTag: 04653b8a-1fa6-5c0e-80dc-0e0b9351307b
+		summarizeBy: none
+		sourceColumn: Raised for
+
+		annotation SummarizationSetBy = User
+
+	partition 'SCO issues' = m
+		mode: import
+		source =
+				let
+				    Page = (number) => GetJson("api/SC/scdata/v1/issues", [pageSize = "1000", pageIndex = Text.From(number)]),
+				    Pages = List.Generate(() => 0, each not List.IsEmpty(Page(_)), each _ + 1, Page),
+				    Wanted = [FEFOExpiryRisk = "Lot in stock", FEFODespatchAdvice = "Lot on the way"],
+				    Ours = List.Select(List.Combine(Pages), each Record.HasFields(Wanted, Record.FieldOrDefault(_, "triggerObjectId", ""))),
+				    Rows = List.Transform(Ours, (issue) => [
+				        Issue = issue[uid],
+				        Severity = issue[severity],
+				        Status = issue[status],
+				        #"Issue text" = issue[description],
+				        #"SCO issue state" = issue[status] & ", severity " & Text.From(issue[severity]),
+				        #"Raised for" = Record.Field(Wanted, issue[triggerObjectId])
+				    ]),
+				    Result = Table.FromRecords(Rows, type table [Issue = text, Severity = Int64.Type, Status = text, #"Issue text" = text, #"SCO issue state" = text, #"Raised for" = text])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

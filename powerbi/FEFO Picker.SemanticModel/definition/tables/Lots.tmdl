@@ -1,0 +1,110 @@
+/// The lots in SCO's inventory (SC_Data.ProductInventory), read part by part (GET /fefo/api/v1/items/{id}/lots).
+table Lots
+	isHidden
+	lineageTag: 11399c60-acfa-5269-8e62-d34963e44d78
+
+	/// SCO's uid of the ProductInventory record.
+	column 'Lot ID'
+		dataType: string
+		isKey
+		lineageTag: 6b2717e8-2c01-5ff1-95b7-26566ecdabec
+		summarizeBy: none
+		sourceColumn: Lot ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Product ID'
+		dataType: string
+		lineageTag: f86f2f48-e1f1-5fd5-a61e-9d79614b549c
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	/// First 8 characters of SCO's uid, as on the picker page.
+	column Lot
+		dataType: string
+		lineageTag: 58dd7aff-7848-5ffe-a480-7d4d4cb82889
+		summarizeBy: none
+		sourceColumn: Lot
+
+		annotation SummarizationSetBy = User
+
+	column Quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: e7022d51-43c5-5257-85be-f03d401bfd39
+		summarizeBy: none
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = User
+
+	column Expires
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: c4a24664-d66e-5e98-9a7e-3b1646fd6232
+		summarizeBy: none
+		sourceColumn: Expires
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Days left'
+		dataType: int64
+		formatString: #,0
+		lineageTag: a14da024-3297-5c33-b8db-4b734c03205f
+		summarizeBy: none
+		sourceColumn: Days left
+
+		annotation SummarizationSetBy = User
+
+	/// The picker's view of the lot: take next, later, or never.
+	column Pick
+		dataType: string
+		lineageTag: 4bc80163-932f-5c9a-aed3-3f2762e45d5c
+		summarizeBy: none
+		sourceColumn: Pick
+
+		annotation SummarizationSetBy = User
+
+	/// Position in first-expired-first-out order within the part.
+	column 'Lot order'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 21a577af-3ab5-5487-8d91-293ba04d83b6
+		summarizeBy: none
+		sourceColumn: Lot order
+
+		annotation SummarizationSetBy = User
+
+	partition Lots = m
+		mode: import
+		source =
+				let
+				    Parts = List.Select(GetPages("fefo/api/v1/items"), each [kind] = "part"),
+				    ToDate = (t) => if t = null then null else Date.FromText(t, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    LotsOf = (part) =>
+				        let
+				            Answer = GetPages("fefo/api/v1/items/" & part[productId] & "/lots"),
+				            Next = if part[nextLot] = null then "" else part[nextLot][lotId]
+				        in
+				            List.Transform(List.Positions(Answer), (i) =>
+				                let
+				                    lot = Answer{i}
+				                in
+				                    [
+				                        #"Lot ID" = lot[lotId],
+				                        #"Product ID" = lot[productId],
+				                        Lot = lot[lot],
+				                        Quantity = lot[quantity],
+				                        Expires = ToDate(lot[expirationDate]),
+				                        #"Days left" = lot[daysLeft],
+				                        Pick = if lot[lotId] = Next then "Take next" else if lot[pickable] then "Later" else if lot[status] = "Expired" then "Never: expired" else "Never: too close to expiry",
+				                        #"Lot order" = i
+				                    ]),
+				    Result = Table.FromRecords(List.Combine(List.Transform(Parts, LotsOf)), type table [#"Lot ID" = text, #"Product ID" = text, Lot = text, Quantity = Int64.Type, Expires = date, #"Days left" = Int64.Type, Pick = text, #"Lot order" = Int64.Type])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

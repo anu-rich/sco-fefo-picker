@@ -1,0 +1,39 @@
+relationship 90f05b2a-9ae1-565a-ac92-6ccce80e2e26
+	fromColumn: Trucks.'Supplier ID'
+	toColumn: Suppliers.'Supplier ID'
+
+relationship eb50b3c6-3728-5407-ab77-1bd4a1e352ab
+	fromColumn: 'Lots on the way'.'Shipment ID'
+	toColumn: Trucks.'Shipment ID'
+
+relationship 2be98b54-c1de-50dc-9059-baf6d29a949a
+	fromColumn: 'Lots on the way'.'Product ID'
+	toColumn: Products.'Product ID'
+
+relationship 6bd2fb62-f7c8-57bb-9c52-7f311d333722
+	fromColumn: Stock.'Product ID'
+	toColumn: Products.'Product ID'
+
+relationship 38b05738-5e4a-58e1-aacc-2abf17334ab3
+	fromColumn: 'Demand plan'.'Product ID'
+	toColumn: Products.'Product ID'
+
+relationship bb06fb0f-8a87-5963-a70c-65c71c324455
+	fromColumn: 'Lots at risk'.'Lot ID'
+	toColumn: Lots.'Lot ID'
+
+relationship c6149080-2af2-59ce-b312-8d02fe8d03f3
+	fromColumn: 'SCO KPI at risk'.Product
+	toColumn: Products.Product
+
+relationship f1d87d3e-d46b-5171-b9b6-a2054c410dbd
+	fromColumn: 'SCO KPI expiring'.Product
+	toColumn: Products.Product
+
+relationship a46e8f14-205e-506d-aa2f-312fe6e12a6a
+	fromColumn: Stock.'SCO issue'
+	toColumn: 'SCO issues'.Issue
+
+relationship 7a4157c7-a3e2-5e21-9b47-7aade519e137
+	fromColumn: 'Lots on the way'.'SCO issue'
+	toColumn: 'SCO issues'.Issue

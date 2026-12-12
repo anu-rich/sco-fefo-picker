@@ -1,0 +1,298 @@
+/// The lots the suppliers announced in their despatch advices, with the goods-in verdict.
+table 'Lots on the way'
+	lineageTag: 6253824f-8b79-5227-8595-c47948448026
+
+	measure 'Lots arriving' = COUNTROWS ( 'Lots on the way' )
+		formatString: #,0
+		lineageTag: 3478c391-bf5e-5557-9eb9-46c1c9c34b0d
+
+	/// Days from the as-of date to the truck's ETA; negative once the ETA has passed.
+	measure 'Days until due' = MINX ( 'Lots on the way', RELATED ( Trucks[Due in] ) )
+		formatString: #,0
+		lineageTag: 3126fd72-9464-5abc-9168-ff0905b1bf98
+
+	measure 'Units arriving' = SUM ( 'Lots on the way'[Units] )
+		formatString: #,0
+		lineageTag: 5c01f829-19bc-57d2-9796-0a506f401bd7
+
+	/// Shelf life left at arrival; the shortest of the selection.
+	measure 'Days left when it arrives' = MIN ( 'Lots on the way'[Days left at arrival] )
+		formatString: #,0
+		lineageTag: 2e2c9b96-30bd-588c-97c0-a673d187a94c
+
+	measure 'Lots to refuse' = CALCULATE ( [Lots arriving], KEEPFILTERS ( 'Lots on the way'[Verdict] = "Refuse" ) )
+		formatString: #,0
+		lineageTag: b783e32a-24a1-5d91-a784-7e707ed7ff1c
+
+	measure 'Units to refuse' = CALCULATE ( [Units arriving], KEEPFILTERS ( 'Lots on the way'[Verdict] = "Refuse" ) )
+		formatString: #,0
+		lineageTag: 911c1bb2-7584-59ba-aa8e-8aade6314452
+
+	/// USD at the purchase price.
+	measure 'Value to refuse' = CALCULATE ( SUM ( 'Lots on the way'[Value] ), KEEPFILTERS ( 'Lots on the way'[Verdict] = "Refuse" ) )
+		formatString: #,0
+		lineageTag: 1fd5e3db-4001-560a-9305-828c0d92967c
+
+	/// On trucks whose ETA is today or has passed.
+	measure 'Lots to refuse now' = COALESCE ( CALCULATE ( [Lots to refuse], KEEPFILTERS ( Trucks[Arrival] IN { "Past its ETA", "ETA today" } ) ), 0 )
+		formatString: #,0
+		lineageTag: 85be438d-5386-5ae8-9efb-71e0780de77c
+
+	/// Units on the way that the demand plan will not use before their last ship day.
+	measure 'Accepted units not used' = COALESCE ( CALCULATE ( SUM ( 'Lots on the way'[Units not used] ), KEEPFILTERS ( 'Lots on the way'[Verdict] = "Accept" ) ), 0 )
+		formatString: #,0
+		lineageTag: e209992b-29af-5575-9048-75a7c43c3de4
+
+	measure 'Card lots to refuse' = COALESCE ( [Lots to refuse], 0 )
+		formatString: #,0
+		isHidden
+		lineageTag: 173a8f0e-aaaf-5c43-af75-dab84f12ea8a
+
+	measure 'Verdict colour' = IF ( SELECTEDVALUE ( 'Lots on the way'[Verdict] ) = "Refuse", "#B3261E", "#18202C" )
+		isHidden
+		lineageTag: 16dc4447-0cce-5240-9e1f-77d93d5ef9f8
+
+	measure 'Card trucks past the promise' = COALESCE ( [Trucks past the promised date], 0 )
+		formatString: #,0
+		isHidden
+		lineageTag: ff2145b5-e26e-5a13-a4b4-387dea963586
+
+	measure 'Card units arriving' = COALESCE ( [Units arriving], 0 )
+		formatString: #,0
+		isHidden
+		lineageTag: 99df91c6-d181-5820-824b-cd0a45d8b26d
+
+	measure 'Note accepted lots' =
+			VAR lots = COALESCE ( [Lots arriving], 0 )
+			VAR refused = COALESCE ( [Lots to refuse], 0 )
+			RETURN
+			    "in " & lots & " lots" & IF ( refused > 0, ", " & refused & " of them to refuse", ", none to refuse" )
+		isHidden
+		lineageTag: 9c34280e-4ae2-5adf-8ce6-f7732d7ad697
+
+	measure 'Note refuse' =
+			"of " & FORMAT ( COALESCE ( [Lots arriving], 0 ), "#,0" ) & " on the way; " & FORMAT ( COALESCE ( [Units to refuse], 0 ), "#,0" ) & " units"
+			    & IF ( [Value to refuse] > 0, ", USD " & FORMAT ( [Value to refuse], "#,0" ), "" )
+		isHidden
+		lineageTag: 92138d82-b348-55ac-b5ab-6adf6c7b1eea
+
+	measure 'Note refuse now' = "on trucks whose ETA is today or has passed"
+		isHidden
+		lineageTag: a0f5cf0d-68c2-5d01-9b0c-6ce520d7cf20
+
+	measure 'Note promise' = "of " & FORMAT ( COALESCE ( [Trucks on the way], 0 ), "#,0" ) & " on the way; " & COALESCE ( [Trucks past their ETA], 0 ) & " are past their ETA"
+		isHidden
+		lineageTag: b774eac2-a8ec-5948-a378-f865a3cd50d0
+
+	measure 'Note accepted' =
+			VAR lots = COALESCE ( CALCULATE ( [Lots arriving], KEEPFILTERS ( 'Lots on the way'[Units not used] > 0 ) ), 0 )
+			RETURN
+			    "in " & lots & " accepted lots; ask for later dates"
+		isHidden
+		lineageTag: cf617d8c-39e9-5d78-949e-45937c554385
+
+	measure 'Goods in headline' =
+			VAR lots = COALESCE ( [Lots to refuse], 0 )
+			VAR one = HASONEVALUE ( Suppliers[Supplier] ) && ISFILTERED ( Suppliers[Supplier] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        one && lots = 0, SELECTEDVALUE ( Suppliers[Supplier] ) & ": nothing to refuse",
+			        one, SELECTEDVALUE ( Suppliers[Supplier] ) & ": refuse " & lots & IF ( lots = 1, " lot", " lots" ) & " at the dock",
+			        lots = 0, "Nothing to refuse: every lot can still ship",
+			        lots = 1, "Refuse 1 lot at the dock: it arrives too old to ship",
+			        "Refuse " & lots & " lots at the dock: they arrive too old to ship"
+			    )
+		lineageTag: 2b64b562-2b03-561b-973b-8c4b957c0b4b
+
+	measure 'Goods in subline' = "As of " & [As of text] & ". A lot needs " & MAX ( Snapshot[Days needed] ) & " days of shelf life when it arrives, or no store can ever get it."
+		isHidden
+		lineageTag: 5d48d739-0cf9-5aea-826e-d2773f6244ac
+
+	measure 'Supplier headline' =
+			VAR who = SELECTEDVALUE ( Suppliers[Supplier], "All suppliers" )
+			VAR late = COALESCE ( [Trucks past the promised date], 0 )
+			VAR lots = COALESCE ( [Lots to refuse], 0 )
+			VAR about =
+			    IF ( late > 0, late & IF ( late = 1, " truck", " trucks" ) & " past the promised date", "" )
+			        & IF ( late > 0 && lots > 0, ", ", "" )
+			        & IF ( lots > 0, lots & IF ( lots = 1, " lot to refuse", " lots to refuse" ), "" )
+			RETURN
+			    who & ": " & IF ( late + lots = 0, "no call needed", about )
+		lineageTag: 6473a771-f98e-544a-8a46-0996aa5a5f88
+
+	measure 'Supplier subline' = "As of " & [As of text] & ". Only a promised date that has passed is held against the supplier; the ETA says when to expect the truck."
+		isHidden
+		lineageTag: 869c5394-5434-5919-a1e5-cd6c83ebdbbc
+
+	measure 'Product headline' =
+			VAR one = HASONEVALUE ( Products[Product] )
+			VAR lot = SELECTEDVALUE ( Products[Next lot] )
+			RETURN
+			    IF (
+			        NOT one,
+			        "Choose a product to see which lot goes out next",
+			        SELECTEDVALUE ( Products[Product] )
+			            & IF (
+			                ISBLANK ( lot ),
+			                ": no lot can ship today",
+			                ": take lot " & lot & " next, expires " & FORMAT ( SELECTEDVALUE ( Products[Next lot expires] ), "d mmm yyyy" )
+			            )
+			    )
+		lineageTag: 6472c671-751e-5810-9498-7d188e986c5a
+
+	measure 'Product subline' =
+			"As of " & [As of text] & ". "
+			    & IF (
+			        HASONEVALUE ( Products[Product] ) && SELECTEDVALUE ( Products[Baskets] ) <> "",
+			        "Goes into " & SELECTEDVALUE ( Products[Baskets] ) & ".",
+			        "Lots are picked first expired, first out; never one with 21 days or fewer left."
+			    )
+		isHidden
+		lineageTag: af5b7b9c-d3cd-5a7f-b72e-dab1c424996b
+
+	column 'Shipment ID'
+		dataType: string
+		isHidden
+		lineageTag: 6a0eafe8-e641-5e30-bcbe-15ed75adb082
+		summarizeBy: none
+		sourceColumn: Shipment ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		lineageTag: 30b0a4de-0b34-5fab-a846-f5f34b59dd31
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	/// The supplier's lot number.
+	column 'Lot number'
+		dataType: string
+		lineageTag: 15e0b33b-aa76-58dc-914b-5d4c5cae4f38
+		summarizeBy: none
+		sourceColumn: Lot number
+
+		annotation SummarizationSetBy = User
+
+	column Units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 19e6b91d-803a-5e58-8479-39f64e0d5958
+		summarizeBy: none
+		sourceColumn: Units
+
+		annotation SummarizationSetBy = User
+
+	/// USD at the purchase price; empty when the application is older than 1.2.0.
+	column Value
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: a3017948-5a3a-5385-a000-a4eefaea6039
+		summarizeBy: none
+		sourceColumn: Value
+
+		annotation SummarizationSetBy = User
+
+	column Made
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 6a8f7061-8ae7-566a-9f06-24f06f0016d9
+		summarizeBy: none
+		sourceColumn: Made
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Expires
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: dd35ac19-8319-5703-b6fb-1c0c93b8f643
+		summarizeBy: none
+		sourceColumn: Expires
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Expiry date minus expected arrival.
+	column 'Days left at arrival'
+		dataType: int64
+		formatString: #,0
+		lineageTag: d7f1cc6a-2d49-58f3-bfdd-8f1dd9cdb840
+		summarizeBy: none
+		sourceColumn: Days left at arrival
+
+		annotation SummarizationSetBy = User
+
+	/// Refuse: 21 days or fewer left at arrival, so no store can ever get it.
+	column Verdict
+		dataType: string
+		lineageTag: fdffb031-181c-54e6-acee-b5f05d86e4a1
+		summarizeBy: none
+		sourceColumn: Verdict
+
+		annotation SummarizationSetBy = User
+
+	column 'Last ship day'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: f6c7a82d-ac62-5b32-bf1d-c61d26cc48b5
+		summarizeBy: none
+		sourceColumn: Last ship day
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Units of an accepted lot the demand plan will not use in time.
+	column 'Units not used'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 47e99ca5-5186-5f36-a4cf-dc72df2eefba
+		summarizeBy: none
+		sourceColumn: Units not used
+
+		annotation SummarizationSetBy = User
+
+	column 'SCO issue'
+		dataType: string
+		isHidden
+		lineageTag: 021cc9e0-95b3-5655-baec-57205222d60e
+		summarizeBy: none
+		sourceColumn: SCO issue
+
+		annotation SummarizationSetBy = User
+
+	partition 'Lots on the way' = m
+		mode: import
+		source =
+				let
+				    ToDate = (t) => if t = null then null else Date.FromText(t, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    Rows = List.Combine(List.Transform(#"Despatch advices", (a) => List.Transform(a[lots], (l) =>
+				        [
+				            #"Shipment ID" = a[shipmentId],
+				            #"Product ID" = l[productId],
+				            #"Lot number" = l[lotNumber],
+				            Units = l[quantity],
+				            Value = Record.FieldOrDefault(l, "value", null),
+				            Made = ToDate(l[manufactureDate]),
+				            Expires = ToDate(l[expiryDate]),
+				            #"Days left at arrival" = l[daysLeftAtArrival],
+				            Verdict = if l[verdict] = "refuse" then "Refuse" else "Accept",
+				            #"Last ship day" = ToDate(l[lastPickDate]),
+				            #"Units not used" = if l[plan] = null then 0 else l[plan][atRisk],
+				            #"SCO issue" = l[issueUid]
+				        ]))),
+				    Result = Table.FromRecords(Rows, type table [#"Shipment ID" = text, #"Product ID" = text, #"Lot number" = text, Units = Int64.Type, Value = number, Made = date, Expires = date, #"Days left at arrival" = Int64.Type, Verdict = text, #"Last ship day" = date, #"Units not used" = Int64.Type, #"SCO issue" = text])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

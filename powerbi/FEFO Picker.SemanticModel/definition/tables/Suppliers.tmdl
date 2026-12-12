@@ -1,0 +1,32 @@
+/// The suppliers with a truck on the way.
+table Suppliers
+	lineageTag: 73e1d234-56ff-51f0-970f-6399cd699273
+
+	column 'Supplier ID'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 27e551f6-3c28-5f9c-9f0a-daaeedc34b78
+		summarizeBy: none
+		sourceColumn: Supplier ID
+
+		annotation SummarizationSetBy = User
+
+	column Supplier
+		dataType: string
+		lineageTag: 1b075ace-829b-585a-a91e-8082772874fb
+		summarizeBy: none
+		sourceColumn: Supplier
+
+		annotation SummarizationSetBy = User
+
+	partition Suppliers = m
+		mode: import
+		source =
+				let
+				    Pairs = List.Distinct(List.Transform(#"Despatch advices", each [supplier])),
+				    Result = Table.FromRecords(List.Transform(Pairs, each [#"Supplier ID" = [id], Supplier = [name]]), type table [#"Supplier ID" = text, Supplier = text])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

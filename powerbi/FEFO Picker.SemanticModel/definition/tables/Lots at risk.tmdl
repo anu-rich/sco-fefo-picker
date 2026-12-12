@@ -1,0 +1,116 @@
+/// The lots the demand plan will not use up before they are too old to ship, with the reason and the action (GET /fefo/api/v1/expiry-risk).
+table 'Lots at risk'
+	isHidden
+	lineageTag: 650cbe53-67f7-570a-9c6d-81e99e9a8cfc
+
+	column 'Lot ID'
+		dataType: string
+		lineageTag: 46b85ff2-dc87-57af-943f-008d700157f3
+		summarizeBy: none
+		sourceColumn: Lot ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Units at risk'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5333bf9d-4d00-5669-a17e-21ea660be7a2
+		summarizeBy: none
+		sourceColumn: Units at risk
+
+		annotation SummarizationSetBy = User
+
+	column Outcome
+		dataType: string
+		lineageTag: 6af3f59b-1b48-5d9b-86ef-9f71d66f844f
+		summarizeBy: none
+		sourceColumn: Outcome
+
+		annotation SummarizationSetBy = User
+
+	column 'Outcome order'
+		dataType: int64
+		formatString: #,0
+		lineageTag: cc525b5d-87d2-516a-b263-b83155e76e8e
+		summarizeBy: none
+		sourceColumn: Outcome order
+
+		annotation SummarizationSetBy = User
+
+	column Act
+		dataType: string
+		lineageTag: b097a67f-5a76-50f8-b1a1-10e00300655c
+		summarizeBy: none
+		sourceColumn: Act
+
+		annotation SummarizationSetBy = User
+
+	column 'Act order'
+		dataType: int64
+		formatString: #,0
+		lineageTag: de4d2222-8ae0-59a4-a165-f1af889693a2
+		summarizeBy: none
+		sourceColumn: Act order
+
+		annotation SummarizationSetBy = User
+
+	column 'What to do'
+		dataType: string
+		lineageTag: b1236081-8b23-575a-945f-697f557a4935
+		summarizeBy: none
+		sourceColumn: What to do
+
+		annotation SummarizationSetBy = User
+
+	column 'Suggested action'
+		dataType: string
+		lineageTag: 67a104c6-1843-59c3-9447-49d81588c378
+		summarizeBy: none
+		sourceColumn: Suggested action
+
+		annotation SummarizationSetBy = User
+
+	column 'Last ship day'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 27872b5a-fbeb-5e9b-bd13-7a096f80e708
+		summarizeBy: none
+		sourceColumn: Last ship day
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'SCO issue'
+		dataType: string
+		lineageTag: bf7943de-6376-5236-b0df-5c8962d2c333
+		summarizeBy: none
+		sourceColumn: SCO issue
+
+		annotation SummarizationSetBy = User
+
+	partition 'Lots at risk' = m
+		mode: import
+		source =
+				let
+				    ToDate = (t) => if t = null then null else Date.FromText(t, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    Outcomes = [expired = {"Expired", 1}, tooSoonToShip = {"Too close to expiry to ship", 2}, notUsedInTime = {"Good today, not used in time", 3}],
+				    Actions = [writeOff = "Write off", donate = "Donate", markdown = "Mark down", pullForward = "Promote"],
+				    When = {"Today", "This week", "Later"},
+				    Rows = List.Transform(GetPages("fefo/api/v1/expiry-risk"), (r) => [
+				        #"Lot ID" = r[lotId],
+				        #"Units at risk" = r[atRisk],
+				        Outcome = Record.Field(Outcomes, r[reason]){0},
+				        #"Outcome order" = Record.Field(Outcomes, r[reason]){1},
+				        Act = When{r[severity] - 1},
+				        #"Act order" = r[severity],
+				        #"What to do" = Record.FieldOrDefault(Actions, r[action], r[action]),
+				        #"Suggested action" = r[suggestedAction],
+				        #"Last ship day" = ToDate(r[lastPickDate]),
+				        #"SCO issue" = r[issueUid]
+				    ]),
+				    Result = Table.FromRecords(Rows, type table [#"Lot ID" = text, #"Units at risk" = Int64.Type, Outcome = text, #"Outcome order" = Int64.Type, Act = text, #"Act order" = Int64.Type, #"What to do" = text, #"Suggested action" = text, #"Last ship day" = date, #"SCO issue" = text])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

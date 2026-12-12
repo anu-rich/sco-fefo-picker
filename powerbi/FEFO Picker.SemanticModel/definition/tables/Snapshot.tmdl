@@ -1,0 +1,78 @@
+/// One row: the date every figure is computed for, and where and when the data was read.
+table Snapshot
+	lineageTag: 364e787b-64e5-5fc0-8452-7c7c1c563115
+
+	measure 'As of text' = FORMAT ( MAX ( Snapshot[As of] ), "dddd, d mmmm yyyy" )
+		isHidden
+		lineageTag: a9279f7a-08bf-5d30-9ff0-9aaf73fbe3ea
+
+	/// Where the figures come from, and whether they equal the Business KPI inside SCO.
+	measure 'Source line' =
+			VAR sco = COALESCE ( [SCO KPI units at risk], 0 )
+			VAR here = COALESCE ( [Units at risk], 0 )
+			RETURN
+			    "Source: SCO REST API at " & MAX ( Snapshot[Address] ) & ", read " & FORMAT ( MAX ( Snapshot[Read at] ), "d mmm yyyy hh:nn" ) & " UTC."
+			        & IF (
+			            ISFILTERED ( Stock ),
+			            "",
+			            " Units at risk in SCO's own Business KPI FEFOUnitsAtRisk: " & FORMAT ( sco, "#,0" ) & IF ( sco = here, ", the same as here.", ", here " & FORMAT ( here, "#,0" ) & "." )
+			        )
+		lineageTag: 681690ce-fd5a-5de7-a548-1c9ff5167a86
+
+	/// The as-of date of the application (the contest data is a snapshot of Friday, 11 December 2026).
+	column 'As of'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 178cb0df-a272-533f-8727-3246427823e5
+		summarizeBy: none
+		sourceColumn: As of
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Days of shelf life a lot needs to be shipped to a store: more than 21.
+	column 'Days needed'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 175b6179-78db-588f-bfda-34b46f78adac
+		summarizeBy: none
+		sourceColumn: Days needed
+
+		annotation SummarizationSetBy = User
+
+	/// The server the data came from.
+	column Address
+		dataType: string
+		lineageTag: a0ccc754-899b-5e5a-95f8-6345195bf84a
+		summarizeBy: none
+		sourceColumn: Address
+
+		annotation SummarizationSetBy = User
+
+	/// Time of the last refresh, UTC.
+	column 'Read at'
+		dataType: dateTime
+		formatString: d mmm yyyy hh:nn
+		lineageTag: 706599df-f92e-5061-ba71-d0c9bfc2099d
+		summarizeBy: none
+		sourceColumn: Read at
+
+		annotation SummarizationSetBy = User
+
+	partition Snapshot = m
+		mode: import
+		source =
+				let
+				    AsOf = GetJson("fefo/api/v1/as-of"),
+				    Row = [
+				        #"As of" = Date.FromText(AsOf[date], [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				        #"Days needed" = AsOf[shipWindowDays] + 1,
+				        Address = #"SCO address",
+				        #"Read at" = DateTimeZone.RemoveZone(DateTimeZone.FixedUtcNow())
+				    ],
+				    Result = Table.FromRecords({Row}, type table [#"As of" = date, #"Days needed" = Int64.Type, Address = text, #"Read at" = datetime])
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

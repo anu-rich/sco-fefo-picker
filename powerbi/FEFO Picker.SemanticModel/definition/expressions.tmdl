@@ -1,0 +1,58 @@
+/// Where Supply Chain Orchestrator answers: the public demo (no login), or http://localhost:52773 for the
+/// install of the main README. Change it under Transform data > Edit parameters.
+expression 'SCO address' = "https://fefo-picker.developer.iris-cloud.app" meta [IsParameterQuery = true, List = {"https://fefo-picker.developer.iris-cloud.app", "http://localhost:52773"}, DefaultValue = "https://fefo-picker.developer.iris-cloud.app", Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: c6c93860-fbf9-5509-8bbf-0b874ff44546
+
+	annotation PBI_ResultType = Text
+
+/// Empty for the public demo. For a local install: the user of the main README.
+expression 'SCO user' = "" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = false]
+	lineageTag: 3a93d460-5165-5ff1-bb36-0b8733997bd5
+
+	annotation PBI_ResultType = Text
+
+/// Empty for the public demo. For a local install: the password of the main README. Do not save the file with it.
+expression 'SCO password' = "" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = false]
+	lineageTag: 9a1f0a71-0d66-5df9-ab06-6a33fcd11ac9
+
+	annotation PBI_ResultType = Text
+
+/// One GET request to the server of 'SCO address', answered as JSON. Sends Basic authentication only when 'SCO user' is filled in.
+expression GetJson =
+		(path as text, optional query as record) as any =>
+		let
+		    User = Text.Trim(#"SCO user" ?? ""),
+		    Login = if User = "" then [] else [Authorization = "Basic " & Binary.ToText(Text.ToBinary(User & ":" & (#"SCO password" ?? "")), BinaryEncoding.Base64)],
+		    Answer = Web.Contents(#"SCO address", [RelativePath = path, Query = query ?? [], Headers = [Accept = "application/json"] & Login])
+		in
+		    Json.Document(Answer, TextEncoding.Utf8)
+	lineageTag: 88ac1828-f095-5e39-b90f-a71aa4b0865a
+
+	annotation PBI_ResultType = Function
+
+	annotation PBI_NavigationStepName = Navigation
+
+/// All items of a list of the FEFO Picker API, 500 at a time (the API answers with 'items' and 'page').
+expression GetPages =
+		(path as text) as list =>
+		let
+		    Page = (offset as number) => GetJson(path, [limit = "500", offset = Text.From(offset)]),
+		    Pages = List.Generate(
+		        () => Page(0),
+		        each _ <> null,
+		        each if [page][nextOffset] = null then null else Page([page][nextOffset])
+		    )
+		in
+		    List.Combine(List.Transform(Pages, each [items]))
+	lineageTag: 04e39330-bcbb-549f-a16a-95e5081d294f
+
+	annotation PBI_ResultType = Function
+
+	annotation PBI_NavigationStepName = Navigation
+
+/// The suppliers' despatch advices for the trucks on the way, checked lot by lot for the as-of date
+/// (GET /fefo/api/v1/despatch-advices). Trucks, lots and suppliers are read from this list.
+expression 'Despatch advices' = GetPages("fefo/api/v1/despatch-advices")
+	lineageTag: d45e02f4-ab22-507c-b1c2-c38e21a7a710
+
+	annotation PBI_ResultType = List
