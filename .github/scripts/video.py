@@ -209,7 +209,7 @@ with sync_playwright() as p:
 
     # 5. The same in SCO
     page.goto(dashboard, wait_until='networkidle', timeout=120000)
-    say(page, 'The same figures in SCO: Business KPIs and an IRIS BI dashboard.', 7)
+    say(page, 'The figures of the stock in SCO too: Business KPIs and an IRIS BI dashboard.', 7)
 
     # 6. The decision
     arrive(page, '/fefo/ui/', HOME, "Sam's decision: refuse 17 lots, pull 8, ship or promote 2 by tomorrow, order the Santas.")
@@ -217,7 +217,8 @@ with sync_playwright() as p:
         point(page, '#t-' + answer, 0.95)
         time.sleep(2)
     time.sleep(1)
-    say(page, 'Recorded automatically from the running application, captions instead of a voice.', 5)
+    say(page, "The expiry dates on the trucks are this entry's own data. Everything else is the contest's.", 5)
+    say(page, 'Recorded automatically from the running application, captions instead of a voice.', 4)
 
     print(f'recorded {time.time() - started:.0f} s')
     video = page.video

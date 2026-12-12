@@ -115,7 +115,7 @@
   }
 
   function showSuppliers() {
-    $('suppliers').innerHTML = suppliers.items.map((s) => '<tr' + (s.supplierId === $('supplier').value ? ' class="chosen"' : '') + '><td><button type="button" class="link" data-supplier="' +
+    $('suppliers').innerHTML = suppliers.items.map((s) => '<tr' + (s.supplierId === $('supplier').value ? ' class="chosen"' : '') + '><td class="nowrap"><button type="button" class="link" data-supplier="' +
       html(s.supplierId) + '">' + html(s.name) + '</button></td>' + supplierCells(s) + '</tr>').join('');
     $('suppliers-total').innerHTML = '<tr><td>All suppliers</td>' + supplierCells(suppliers.summary) + '</tr>';
   }
