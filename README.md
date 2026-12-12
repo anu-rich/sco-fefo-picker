@@ -400,10 +400,13 @@ Total: 23 points (Build Your Own Dataset 3, Embedded Python 3, Docker Container 
   `kpi/*.json` through `/api/SC/scbi/v1/kpi/definitions`.
 - SCO's own REST applications (`/api/SC/scdata/v1`, `/api/SC/scbi/v1`, `/api/SC/scsam/v1` and the others in
   the Management Portal's web application list) belong to Supply Chain Orchestrator, not to this module.
-  Their dispatch classes, such as `scbiAPI.disp` and `SC.Core.Analytics.SAM.samAPI.disp`, ship compiled with
-  SCO, without source, so they are not in this repository and do not show in an editor's class list. This
-  module only calls those APIs over HTTP: the KPIs through `scbi` and the issues through `scdata` (it does not
-  use `scsam`). To check the KPIs after the install, log in as `superuser`/`SYS` and open
+  Their dispatch classes, such as `scbiAPI.disp` and `SC.Core.Analytics.SAM.samAPI.disp`, come with SCO, so
+  they are not in this repository. IRIS generated them from the API specifications (`scbiAPI.spec`,
+  `SC.Core.Analytics.SAM.samAPI.spec`), and its class list leaves generated classes out by default, which is
+  why an editor may not show them; `write ##class(%Dictionary.CompiledClass).%ExistsId("scbiAPI.disp")` in
+  the `SC` namespace prints 1 on a plain SCO container. This module only calls those APIs over HTTP: the KPIs
+  through `scbi`, the issues through `scdata` (and `scbi` to close them); it does not use `scsam`. To check the
+  KPIs after the install, log in as `superuser`/`SYS` and open
   http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct, or run
   `curl -u superuser:SYS http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct`.
 - `docker/Installer.cls`: the image build step; `docker/after-start.sh`: the start hook.
