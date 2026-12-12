@@ -153,6 +153,14 @@ Pictures: taken by CI from the installed application ([`screenshots.yml`](.githu
   when run twice; six Business KPIs, on two cubes made for them and on SCO's shipment cube; CI runs SCO's per-minute task with
   all of it installed and fails on any error.
 
+## Power BI report
+
+[`powerbi/FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click in the free Power BI Desktop (Windows). The data is inside;
+*Refresh* reads the demo or your own installation again. Click a supplier and the page follows; the button at the top right opens its
+trucks and lots. [How to open it, and how it was checked](powerbi/README.md).
+
+<img src="powerbi/docs/1-goods-in.png" alt="Power BI: refuse 17 lots at the dock, by supplier, by the truck's ETA, and as a list with the SCO issue of each" width="860">
+
 ## The community ideas
 
 [DP-I-165 "OASIS UBL integration example"](https://ideas.intersystems.com/ideas/DP-I-165). A lot with 21 days or fewer left can
@@ -172,7 +180,7 @@ The contest's template; + marks a claimed bonus.
 | Bonus Title | Proof | Added |
 |---|---|:---:|
 | Build Your Own Dataset | [`data/own/`](data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](docs/REFERENCE.md#the-own-dataset) | + |
-| Business Intelligence Visualization |  |  |
+| Business Intelligence Visualization | [`powerbi/`](powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](#power-bi-report) | + |
 | Embedded Python | [`python/fefo_risk.py`](python/fefo_risk.py), run by [`FEFO.Risk.Simulation`](src/FEFO/Risk/Simulation.cls): which lots the demand plan will not use in time | + |
 | Docker Container Usage | [`docker-compose.yml`](docker-compose.yml) and [`Dockerfile`](Dockerfile); commands in [Install](#install), a warehouse task in [Sam's Monday](#sams-monday-in-5-minutes) | + |
 | IPM Package Deployment | `zpm "install sco-fefo-picker"`, and how to check it: [IPM](#ipm) | + |
@@ -184,7 +192,7 @@ The contest's template; + marks a claimed bonus.
 | Second Article on Developer Community |  |  |
 | Video | [Sam's Monday morning](https://youtu.be/8s7KGfDv_Ew), 2:46, recorded automatically from the running application, captions instead of a voice | + |
 
-Total: 23 points (dataset 3, Embedded Python 3, Docker 2, IPM 2, demo 2, community idea 4, bugs 3, survey 1, video 3).
+Total: 26 points (dataset 3, Power BI 3, Embedded Python 3, Docker 2, IPM 2, demo 2, community idea 4, bugs 3, survey 1, video 3).
 
 ## IPM
 
