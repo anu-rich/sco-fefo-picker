@@ -398,6 +398,14 @@ Total: 23 points (Build Your Own Dataset 3, Embedded Python 3, Docker Container 
   `FEFO.Data.Loader` loads it.
 - `FEFO.AsOf`: the as-of date, day arithmetic, cube refresh. `FEFO.KPI.Deploy`: validates and deploys
   `kpi/*.json` through `/api/SC/scbi/v1/kpi/definitions`.
+- SCO's own REST applications (`/api/SC/scdata/v1`, `/api/SC/scbi/v1`, `/api/SC/scsam/v1` and the others in
+  the Management Portal's web application list) belong to Supply Chain Orchestrator, not to this module.
+  Their dispatch classes, such as `scbiAPI.disp` and `SC.Core.Analytics.SAM.samAPI.disp`, ship compiled with
+  SCO, without source, so they are not in this repository and do not show in an editor's class list. This
+  module only calls those APIs over HTTP: the KPIs through `scbi` and the issues through `scdata` (it does not
+  use `scsam`). To check the KPIs after the install, log in as `superuser`/`SYS` and open
+  http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct, or run
+  `curl -u superuser:SYS http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct`.
 - `docker/Installer.cls`: the image build step; `docker/after-start.sh`: the start hook.
 
 ## The API
