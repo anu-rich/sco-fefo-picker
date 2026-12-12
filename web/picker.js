@@ -16,13 +16,14 @@
     }
   }
 
-  /** The item a typed text means: exact id, else the only id or name containing it. */
+  /** The item a typed text means: the exact id, else the only item whose id and name contain every word of it. */
   function resolve(text) {
     const t = text.trim().toUpperCase();
     if (!t) return { matches: [] };
     const exact = items.find((i) => i.productId.toUpperCase() === t);
     if (exact) return { item: exact };
-    const matches = items.filter((i) => i.productId.toUpperCase().includes(t) || i.name.toUpperCase().includes(t));
+    const words = t.split(/\s+/);
+    const matches = items.filter((i) => words.every((word) => (i.productId + ' ' + i.name).toUpperCase().includes(word)));
     return matches.length === 1 ? { item: matches[0] } : { matches };
   }
 

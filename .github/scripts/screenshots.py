@@ -70,6 +70,13 @@ with sync_playwright() as p:
     def picker():
         page = open_page(phone, '/fefo/ui/picker.html?product=popcorn&quantity=300', "document.querySelectorAll('#result .pick').length === 1 && !!document.querySelector('#result table')")
         save('picker', page, full_page=True)
+        page.fill('#product', 'butter cookies')
+        page.click('#go')
+        page.wait_for_function("document.getElementById('product').value === 'PART003' && document.querySelectorAll('#result .pick').length === 1", timeout=30000)
+        page.fill('#product', 'cookie')
+        page.click('#go')
+        page.wait_for_selector('#choices button', timeout=30000)
+        print('choices for "cookie":', page.inner_text('#choices').replace('\n', ' | '))
         page.fill('#product', 'PROD001')
         page.fill('#quantity', '50')
         page.click('#go')
