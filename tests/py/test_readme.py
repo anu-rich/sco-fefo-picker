@@ -4,6 +4,7 @@ import datetime
 import os
 import re
 import unittest
+import urllib.parse
 
 import fefo_oracle
 import ubl_oracle
@@ -121,7 +122,7 @@ class LinksTest(unittest.TestCase):
                     continue
                 with self.subTest(document=name, link=target):
                     path, _, anchor = target.partition('#')
-                    file = os.path.normpath(os.path.join(ROOT, os.path.dirname(name), path)) if path else os.path.join(ROOT, name)
+                    file = os.path.normpath(os.path.join(ROOT, os.path.dirname(name), urllib.parse.unquote(path))) if path else os.path.join(ROOT, name)
                     self.assertTrue(os.path.exists(file), 'no such file')
                     if anchor:
                         self.assertIn(anchor, self.anchors(text_of(os.path.relpath(file, ROOT))))
