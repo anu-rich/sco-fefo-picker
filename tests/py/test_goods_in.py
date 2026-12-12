@@ -54,18 +54,22 @@ class DespatchAdvicesTest(unittest.TestCase):
         self.assertEqual((summary['refusedValue'], summary['currency']), (round(sum(lot['value'] for lot in refused.values()), 2), 'USD'))
         self.assertEqual(summary['refusedValue'], 20706.25)
 
-    def test_late_and_early_against_the_requested_date(self):
-        items, _ = all_pages('/despatch-advices')
+    def test_the_eta_the_promised_and_the_requested_date(self):
+        items, first = all_pages('/despatch-advices')
         day = datetime.date.fromisoformat(AS_OF)
         got = {advice['id']: advice for advice in items}
-        overdue = 0
+        past_eta = past_promised = both = 0
         for advice, lots in ubl_oracle.check(AS_OF):
             answer = got[advice['id']]
             arrival = lots[0]['arrival']
             self.assertEqual(answer['overdueDays'], max(0, (day - advice['estimatedArrival']).days), advice['id'])
+            self.assertEqual(answer['daysPastPromised'], max(0, (day - advice['promisedDelivery']).days), advice['id'])
             self.assertEqual(answer['daysVersusRequested'], (arrival - advice['requestedDelivery']).days, advice['id'])
-            overdue += answer['overdueDays'] > 0
-        self.assertEqual(overdue, 48, 'shipments whose estimated arrival passed before Dec 11')
+            past_eta += answer['overdueDays'] > 0
+            past_promised += answer['daysPastPromised'] > 0
+            both += answer['overdueDays'] > 0 and answer['daysPastPromised'] > 0
+        self.assertEqual((past_eta, past_promised, both), (48, 22, 20), 'two different things: 28 trucks are past their ETA, not past the promised date')
+        self.assertEqual((first['summary']['overdueShipments'], first['summary']['pastPromisedShipments']), (48, 22))
 
     def test_other_dates_and_rules(self):
         for as_of, min_days in (('2026-12-20', 21), ('2026-12-11', 7)):
@@ -147,7 +151,7 @@ class DespatchAdvicesTest(unittest.TestCase):
 
 class SuppliersTest(unittest.TestCase):
     """GET /suppliers and the SCO Business KPI on the late share, against the raw files."""
-    FIGURES = ('deliveries', 'onTime', 'late', 'shipmentsInTransit', 'overdueShipments', 'refusedLots', 'refusedUnits', 'refusedValue')
+    FIGURES = ('deliveries', 'onTime', 'late', 'shipmentsInTransit', 'overdueShipments', 'pastPromisedShipments', 'refusedLots', 'refusedUnits', 'refusedValue')
 
     def test_every_supplier_matches_the_oracle(self):
         for as_of, min_days in ((AS_OF, 21), (AS_OF, 7), ('2026-12-20', 21)):
@@ -171,6 +175,9 @@ class SuppliersTest(unittest.TestCase):
         self.assertEqual((total['onTime'], total['deliveries'], total['onTimePercent']), (994, 1667, 59.63))
         self.assertEqual((first['name'], first['refusedLots'], first['refusedUnits'], first['refusedValue'], first['currency']),
                          ('Ribbon & Box Packaging', 5, 1125, 7626.5, 'USD'))
+        self.assertEqual({row['name']: row['pastPromisedShipments'] for row in body['items']},
+                         {'Cocoa Ridge Chocolatiers': 8, 'Harvest Hollow Nut Co.': 4, 'Golden Oven Bakery': 3, 'North Pole Confections': 3,
+                          'Prairie Crunch Snacks': 3, 'Ribbon & Box Packaging': 1})
         self.assertEqual(problems(document(), response_schema(document(), 'GET', '/suppliers', 200), body), [])
 
     def test_the_sco_business_kpi_counts_the_same_late_deliveries(self):

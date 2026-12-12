@@ -74,9 +74,10 @@ Method TestTheTwentyOneDayRuleAtArrival()
 	do $$$AssertTrue('check.incoming, "SCO does not know this shipment, so it is not incoming supply")
 	do $$$AssertEquals(short.%GetTypeOf("value")_"|"_check.summary.refusedValue_"|"_check.summary.%GetTypeOf("currency"), "null|0|null", "no purchase order line, no price")
 	do $$$AssertTrue(check.warnings.%ToJSON() [ "SCO has no supply shipment", check.warnings.%ToJSON())
-	// a week later the shipment is overdue: it is expected on the as-of date, and both lots would ship
+	do $$$AssertEquals(check.%GetTypeOf("promisedDelivery")_"|"_check.daysPastPromised, "null|0", "no promised date in the document, and SCO does not know the shipment")
+	// a week after its ETA the shipment is expected on the as-of date; the promised date is another matter
 	set check = ##class(FEFO.Inbound.GoodsIn).Check(advice, "2026-12-27", 21)
-	do $$$AssertEquals(check.expectedArrival_"|"_check.overdueDays, "2026-12-27|7")
+	do $$$AssertEquals(check.expectedArrival_"|"_check.overdueDays_"|"_check.daysPastPromised, "2026-12-27|7|0")
 	do $$$AssertEquals(check.lots.%Get(0).daysLeftAtArrival_"|"_check.lots.%Get(0).verdict, "15|refuse", "late arrival, less shelf life")
 }
 
@@ -95,6 +96,16 @@ Method TestProblemsNameTheElement()
 	do $$$AssertTrue((advice = "") && (problems.%ToJSON() [ "root element must be DespatchAdvice"), problems.%ToJSON())
 	set advice = ##class(FEFO.Inbound.UBL).Parse("<DespatchAdvice", .problems)
 	do $$$AssertTrue((advice = "") && (problems.%ToJSON() [ "Not well-formed"), problems.%ToJSON())
+}
+
+/// Past the ETA and past the promised date are two things: shipment 8a70ac11 was expected on Dec 6 and promised for
+/// Dec 12, so on Dec 11 it is 5 days past its ETA and still within the promise.
+Method TestTheEtaIsNotThePromise()
+{
+	set check = ##class(FEFO.Inbound.GoodsIn).Get("DA-20261203-8a70ac11", "2026-12-11", 21)
+	do $$$AssertEquals(check.estimatedArrival_"|"_check.promisedDelivery_"|"_check.overdueDays_"|"_check.daysPastPromised, "2026-12-06|2026-12-12|5|0")
+	set check = ##class(FEFO.Inbound.GoodsIn).Get("DA-20261203-8a70ac11", "2026-12-14", 21)
+	do $$$AssertEquals(check.overdueDays_"|"_check.daysPastPromised, "8|2")
 }
 
 /// Store, store again, replace and remove, without touching the documents of the dataset.
@@ -143,7 +154,7 @@ Method TestSuppliers()
 	set suppliers = ##class(FEFO.Inbound.Suppliers).List("2026-12-11", 21, .total)
 	do $$$AssertEquals(suppliers.%Size(), 6)
 	do $$$AssertEquals(total.onTime_"|"_total.deliveries_"|"_total.onTimePercent, "994|1667|59.63")
-	do $$$AssertEquals(total.shipmentsInTransit_"|"_total.overdueShipments_"|"_total.refusedLots_"|"_total.refusedUnits_"|"_total.refusedValue_"|"_total.currency, "110|48|17|3004|20706.25|USD")
+	do $$$AssertEquals(total.shipmentsInTransit_"|"_total.overdueShipments_"|"_total.pastPromisedShipments_"|"_total.refusedLots_"|"_total.refusedUnits_"|"_total.refusedValue_"|"_total.currency, "110|48|22|17|3004|20706.25|USD")
 	set first = suppliers.%Get(0), last = suppliers.%Get(5)
 	do $$$AssertEquals(first.name_"|"_first.refusedLots_"|"_first.refusedUnits_"|"_first.refusedValue, "Ribbon & Box Packaging|5|1125|7626.5")
 	do $$$AssertEquals(last.name_"|"_last.refusedValue, "North Pole Confections|665")

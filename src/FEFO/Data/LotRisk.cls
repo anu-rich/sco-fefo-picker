@@ -37,7 +37,7 @@ Property Severity As %Integer;
 /// writeOff, donate, markdown, pullForward, or none.
 Property Action As %String(MAXLEN = 20);
 
-/// Units that will not be used before the lot expires.
+/// Units left in the lot once it is too old to ship.
 Property AtRisk As %Numeric(SCALE = 3);
 
 /// Units the demand plan uses before the lot's last pick day.

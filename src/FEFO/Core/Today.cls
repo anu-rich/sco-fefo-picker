@@ -26,7 +26,7 @@ ClassMethod Answers(asOf As %String = "") As %DynamicObject
 }
 
 /// The lots to refuse at the dock, their value at the purchase price, and how many of them can arrive today
-/// because their truck is due on the as-of date or overdue.
+/// because the estimated arrival (ETA) of their truck is the as-of date or earlier.
 ClassMethod Refuse(asOf As %String, minDays As %Integer) As %DynamicObject
 {
 	set answer = {"id":"refuse", "title":"", "detail":"", "page":"goods-in.html", "lots":0, "units":0, "refusedValue":0}
@@ -48,7 +48,7 @@ ClassMethod Refuse(asOf As %String, minDays As %Integer) As %DynamicObject
 	set answer.title = "Refuse "_..Count(answer.lots, "lot")_" at the dock"
 	set money = $select((answer.currency = "") || (answer.currency = "mixed"):"", 1:", "_##class(FEFO.Core.Text).Money(answer.refusedValue, answer.currency)_" at purchase price,")
 	set answer.detail = ..Count(answer.units, "unit")_money_" would arrive too old to ship."
-	if answer.arrivingToday set answer.detail = answer.detail_" "_answer.arrivingToday_" of the lots "_$select(answer.arrivingToday = 1:"is on a truck", 1:"are on trucks")_" due today or overdue."
+	if answer.arrivingToday set answer.detail = answer.detail_" "_answer.arrivingToday_" of the lots "_$select(answer.arrivingToday = 1:"is on a truck", 1:"are on trucks")_" expected today or already past their ETA."
 	quit answer
 }
 
@@ -93,8 +93,9 @@ ClassMethod LastDays(risk As %DynamicObject) As %DynamicObject
 	quit answer
 }
 
-/// The part the plan runs short of first, the units missing by the end of the plan, and the units on open purchase
-/// orders that no shipment carries yet. When the open orders cover the gap, they are what to chase.
+/// The part the plan runs short of first: the units missing within 14 days, then those missing by the end of the plan,
+/// each with the units that open purchase orders should bring by then. When the open orders cover the whole gap, they
+/// are what to chase.
 ClassMethod Order(risk As %DynamicObject) As %DynamicObject
 {
 	set answer = {"id":"order", "title":"No part to order", "detail":"The stock and the trucks on the way cover the demand plan.", "page":"risk.html#parts", "units":0}
@@ -103,24 +104,33 @@ ClassMethod Order(risk As %DynamicObject) As %DynamicObject
 		if part.firstShortageDate '= "" set sorted(part.firstShortageDate, -part.shortage, part.productId) = part
 	}
 	if '$data(sorted) quit answer
-	set part = ##class(FEFO.Util.Sort).Values(.sorted).%Get(0), onOrder = ..OnOrder(part.productId)
+	set part = ##class(FEFO.Util.Sort).Values(.sorted).%Get(0), soon = risk.horizon.next14DaysTo
+	set onOrder = ..OnOrder(part.productId, soon, .onOrderSoon)
 	set answer.units = part.shortage, answer.productId = part.productId
 	set answer.firstShortageDate = part.firstShortageDate, answer.onOrderUnits = onOrder
+	set answer.next14Days = {"to":(soon), "units":(part.shortageNext14Days), "onOrderUnits":(onOrderSoon)}
 	set answer.title = $select(onOrder < part.shortage:"Order ", 1:"Chase the open orders for ")_..ShortName(part.name)
-	set answer.detail = "The demand plan runs short on "_..Date(risk, part.firstShortageDate)_", even with the trucks on the way: "_
-		..Count(part.shortage, "unit")_" missing by "_..Date(risk, risk.horizon.to)_", "_##class(FEFO.Core.Text).Units(onOrder)_" on order and not shipped yet."
+	set text = "The demand plan runs short on "_..Date(risk, part.firstShortageDate)_", even with the trucks on the way"
+	if part.shortageNext14Days {
+		set text = text_": "_..Count(part.shortageNext14Days, "unit")_" missing by "_..Date(risk, soon)_". Open orders should bring "_..Some(onOrderSoon)_" by then"
+	}
+	set answer.detail = text_". By "_..Date(risk, risk.horizon.to)_": "_##class(FEFO.Core.Text).Units(part.shortage)_" missing, "_..Some(onOrder)_" on order."
 	quit answer
 }
 
 /// Units of a product on purchase orders that are neither closed nor cancelled, less what shipments already carry.
-ClassMethod OnOrder(productId As %String) As %Numeric
+/// <var>soon</var> returns those of them that were asked for by the date <var>by</var>.
+ClassMethod OnOrder(productId As %String, by As %String, Output soon As %Numeric) As %Numeric
 {
-	set sql = "SELECT l.uid, l.quantity, o.orderStatus FROM SC_Data.PurchaseOrderLine l JOIN SC_Data.PurchaseOrder o ON o.uid = l.purchaseOrderId WHERE l.productId = ?"
+	set sql = "SELECT l.uid, l.quantity, o.orderStatus, %ODBCOUT(l.requestedDeliveryDate) AS lineDate, %ODBCOUT(o.requestedDeliveryDate) AS orderDate "_
+		"FROM SC_Data.PurchaseOrderLine l JOIN SC_Data.PurchaseOrder o ON o.uid = l.purchaseOrderId WHERE l.productId = ?"
 	set rs = ##class(%SQL.Statement).%ExecDirect(, sql, productId)
 	if rs.%SQLCODE < 0 $$$ThrowStatus($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message))
 	while rs.%Next() {
 		if $listfind($listbuild("CLOSED", "CANCELLED", "CANCELED"), $zconvert(rs.%Get("orderStatus"), "U")) continue
-		set left(rs.%Get("uid")) = rs.%Get("quantity")
+		set line = rs.%Get("uid"), left(line) = rs.%Get("quantity")
+		set requested = $extract($select(rs.%Get("lineDate") '= "":rs.%Get("lineDate"), 1:rs.%Get("orderDate")), 1, 10)
+		if (requested '= "") && ($zdateh(requested, 3) <= $zdateh(by, 3)) set early(line) = ""
 	}
 	set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT purchaseOrderLineId, quantityShipped FROM SC_Data.SupplyShipmentLine WHERE productId = ? AND purchaseOrderLineId IS NOT NULL", productId)
 	if rs.%SQLCODE < 0 $$$ThrowStatus($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message))
@@ -128,11 +138,13 @@ ClassMethod OnOrder(productId As %String) As %Numeric
 		set line = rs.%Get("purchaseOrderLineId")
 		if $data(left(line)) set left(line) = left(line) - rs.%Get("quantityShipped")
 	}
-	set units = 0, line = ""
+	set units = 0, soon = 0, line = ""
 	for {
 		set line = $order(left(line), 1, open)
 		quit:line=""
-		if open > 0 set units = units + open
+		if open <= 0 continue
+		set units = units + open
+		if $data(early(line)) set soon = soon + open
 	}
 	quit units
 }
@@ -152,6 +164,12 @@ ClassMethod Date(risk As %DynamicObject, date As %String) As %String [ Private ]
 ClassMethod ShortName(name As %String) As %String [ Private ]
 {
 	quit $piece(name, " (", 1)
+}
+
+/// "1,632", or "none" for 0.
+ClassMethod Some(number As %Numeric) As %String [ Private ]
+{
+	quit $select(number:##class(FEFO.Core.Text).Units(number), 1:"none")
 }
 
 ClassMethod Count(number As %Numeric, word As %String) As %String [ Private ]

@@ -177,8 +177,8 @@ class ExpiryRiskTest(unittest.TestCase):
         self.assertEqual(set(got), set(result['products']))
         for part, want in result['products'].items():
             first = want['firstShortageDate'].isoformat() if want['firstShortageDate'] else None
-            self.assertEqual((got[part]['demand'], got[part]['shortage'], got[part]['firstShortageDate'], got[part]['atRisk']),
-                             (want['demand'], want['shortage'], first, want['atRisk']), part)
+            self.assertEqual((got[part]['demand'], got[part]['shortage'], got[part]['shortageNext14Days'], got[part]['firstShortageDate'], got[part]['atRisk']),
+                             (want['demand'], want['shortage'], want['shortageNext14Days'], first, want['atRisk']), part)
             self.assertEqual((got[part]['incomingUnits'], got[part]['incomingAtRisk']), (want['incoming'], want['incomingAtRisk']), part)
 
     def test_the_numbers_sam_sees(self):

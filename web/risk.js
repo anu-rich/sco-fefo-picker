@@ -47,9 +47,13 @@
 
   async function loadProducts() {
     const page = await api('expiry-risk/products' + query({ limit: 500 }));
-    $('products').innerHTML = page.items.map((p) => '<tr><td>' + product(p.name) + '</td>' +
+    $('short-soon').textContent = 'Short by ' + day(page.horizon.next14DaysTo);
+    $('short-all').textContent = 'Short by ' + day(page.horizon.to);
+    const runsShort = (p) => p.firstShortageDate || '9999';
+    page.items.sort((a, b) => runsShort(a).localeCompare(runsShort(b)) || b.shortage - a.shortage);
+    $('products').innerHTML = page.items.map((p) => '<tr><td>' + product(p.name) + '</td><td class="nowrap">' + html(day(p.firstShortageDate)) + '</td>' +
+      '<td class="num">' + (p.shortageNext14Days ? num(p.shortageNext14Days) : '') + '</td><td class="num">' + (p.shortage ? num(p.shortage) : '') + '</td>' +
       '<td class="num">' + num(p.demand) + '</td><td class="num">' + num(p.used) + '</td>' +
-      '<td class="num">' + num(p.shortage) + '</td><td class="nowrap">' + html(day(p.firstShortageDate)) + '</td>' +
       '<td class="num">' + num(p.atRisk) + '</td>' +
       '<td class="num">' + num(p.pickableUnitsNow) + (p.belowLowerThreshold ? ' <span class="sev sev1" title="below the lower inventory threshold">low</span>' : '') + '</td>' +
       '<td class="num">' + (p.incomingUnits ? num(p.incomingUnits) : '') + '</td><td class="nowrap">' + html(day(p.firstArrivalDate)) + '</td>' +

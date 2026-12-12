@@ -14,14 +14,16 @@ from fefo_client import get
 AS_OF = '2026-12-11'
 
 
-def on_order(part):
-    """Units of a part on purchase orders that are not closed, less what their shipments carry."""
+def on_order(part, by=datetime.date.max):
+    """Units of a part on purchase orders that are not closed and ask for delivery by a date, less what their shipments
+    carry."""
     orders = {r['ID']: r for r in fefo_oracle._rows('purchaseOrders.csv')}
     shipped = collections.Counter()
     for r in fefo_oracle._rows('supplyShipmentLines.csv'):
         shipped[r['OrderLineId']] += float(r['Quantity'])
     return sum(max(0, float(r['Quantity']) - shipped[r['ID']]) for r in fefo_oracle._rows('purchaseOrderLines.csv')
-               if r['ProductId'] == part and orders[r['OrderId']]['Status'] != 'Closed')
+               if r['ProductId'] == part and orders[r['OrderId']]['Status'] != 'Closed'
+               and fefo_oracle._date(orders[r['OrderId']]['RequestedDeliveryDate']) <= by)
 
 
 def expected(as_of):
@@ -41,7 +43,10 @@ def expected(as_of):
     short = [(p['firstShortageDate'], -p['shortage'], part) for part, p in result['products'].items() if p['firstShortageDate']]
     if short:
         first, units, part = min(short)
-        out['order'] = {'units': -units, 'productId': part, 'firstShortageDate': first.isoformat(), 'onOrderUnits': on_order(part)}
+        soon = day + datetime.timedelta(days=13)
+        out['order'] = {'units': -units, 'productId': part, 'firstShortageDate': first.isoformat(), 'onOrderUnits': on_order(part),
+                        'next14Days': {'to': soon.isoformat(), 'units': result['products'][part]['shortageNext14Days'],
+                                       'onOrderUnits': on_order(part, soon)}}
     return out
 
 
@@ -63,12 +68,13 @@ class TodayTest(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertEqual([(a['title'], a['detail']) for a in body['answers']], [
             ('Refuse 17 lots at the dock',
-             '3,004 units, USD 20,706 at purchase price, would arrive too old to ship. 8 of the lots are on trucks due today or overdue.'),
+             '3,004 units, USD 20,706 at purchase price, would arrive too old to ship. 8 of the lots are on trucks expected today or already past their ETA.'),
             ('Pull 8 expired lots', '5,091 units past their date, still in stock.'),
             ('Ship or promote 2 lots by tomorrow',
              'Peppermint Bark: 1,503 units, last day today. Roasted Cinnamon Almonds: 1,804 units, last day tomorrow. After that no store takes them.'),
             ('Order Dark Chocolate Santas',
-             'The demand plan runs short on Dec 18, even with the trucks on the way: 16,512 units missing by Mar 12, 5,372 on order and not shipped yet.'),
+             'The demand plan runs short on Dec 18, even with the trucks on the way: 1,973 units missing by Dec 24. '
+             'Open orders should bring 1,632 by then. By Mar 12: 16,512 missing, 5,372 on order.'),
         ])
 
 

@@ -26,6 +26,8 @@
     <p class="lead">When a truck leaves, the supplier sends a delivery note (a UBL despatch advice) that names every lot and its
       expiry date. Each lot is checked here before the truck arrives: with 21 days or fewer left on arrival it can never
       ship to a store, so refuse it at the dock.</p>
+    <p class="hint" id="made-up" hidden>The contest's data has no expiry dates for goods on the trucks. This entry makes them up: 110 generated
+      delivery notes, 16 of the 244 lots short-dated on purpose. Shipments, orders, quantities and prices are the contest's.</p>
     <p id="error" class="error" role="alert" hidden></p>
 
     <section class="tiles" aria-label="Summary">
@@ -54,16 +56,17 @@
       <div class="inline middle"><button type="button" id="copy">Copy the message</button><span class="hint" id="copied">Send it before the truck arrives. Nothing is sent from here.</span></div>
     </section>
 
-    <h2>Suppliers: who costs us shelf life</h2>
+    <h2>Suppliers: whom to call</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th>Supplier</th><th class="num">On time (promised date)</th><th class="num">Deliveries</th><th class="num">On the way</th><th class="num">Overdue</th><th class="num">Lots to refuse</th><th class="num">Units</th><th class="num value">Value</th></tr></thead>
-      <tbody id="suppliers"><tr><td colspan="8">Loading...</td></tr></tbody>
+      <thead><tr><th>Supplier</th><th class="num">On time (promised date)</th><th class="num">Deliveries</th><th class="num">On the way</th><th class="num">Past ETA</th><th class="num">Past the promised date</th><th class="num">Lots to refuse</th><th class="num">Units</th><th class="num value">Value</th></tr></thead>
+      <tbody id="suppliers"><tr><td colspan="9">Loading...</td></tr></tbody>
       <tfoot id="suppliers-total"></tfoot>
     </table></div>
-    <p class="hint">On time: delivered at most 8 hours after the time the supplier promised, the limit of SCO's own shipment cube. The
-      late share is also an SCO Business KPI, <a href="/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier">FEFOSupplierLatePromisedPct</a>
-      (SCO rounds it up to a whole percent). Press a name: the page shows only that supplier's trucks and lots, and writes the
-      message to send.</p>
+    <p class="hint">Press a name: the page shows only that supplier's trucks and lots, and writes the message to send. Past ETA: the truck
+      is not here on the day it was expected, but the supplier may still keep its word. Past the promised date: it has not. On
+      time: delivered at most 8 hours after the promised time, the limit of SCO's own shipment cube; the late share is also an
+      SCO Business KPI, <a href="/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier">FEFOSupplierLatePromisedPct</a>
+      (SCO rounds it up to a whole percent).</p>
 
     <h2>Check a delivery note</h2>
     <form id="check" class="card stack" aria-label="Check a despatch advice">
@@ -82,12 +85,12 @@
 
     <h2>Shipments on the way</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th>Arrives</th><th>Supplier</th><th>Against the requested date</th><th>Delivery note</th><th class="num">Lots</th><th class="num">Units</th><th class="num">Plan uses</th><th class="num">Not used in time</th></tr></thead>
+      <thead><tr><th>Arrives</th><th>Promised for</th><th>Supplier</th><th>Delivery note</th><th class="num">Lots</th><th class="num">Units</th><th class="num">Plan uses</th><th class="num">Not used in time</th></tr></thead>
       <tbody id="shipments"><tr><td colspan="8">Loading...</td></tr></tbody>
     </table></div>
-    <p class="hint">Arrives: the supplier's estimated delivery date, or the as-of date once that has passed without delivery
-      (overdue). Plan uses: units of the accepted lots that the demand plan picks before their last pick day, oldest lot
-      first. Open a delivery note to see its lots and the document as received.</p>
+    <p class="hint">Arrives: the estimated date (ETA), or today once that has passed without delivery. Promised for: the date the
+      supplier committed to, red once it has passed. Plan uses: units of the accepted lots that the demand plan picks before
+      their last pick day, oldest lot first. Press a delivery note to see its lots and the document as received.</p>
   </main>
   <script src="app.js"></script>
   <script src="goods-in.js"></script>

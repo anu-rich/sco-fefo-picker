@@ -1,5 +1,5 @@
 meta {
-  name: Suppliers - on time, overdue, lots to refuse
+  name: Suppliers - on time, past the promised date, lots to refuse
   type: http
   seq: 18
 }
@@ -16,13 +16,14 @@ auth:basic {
 }
 
 tests {
-  test("Suppliers - on time, overdue, lots to refuse", function () {
+  test("Suppliers - on time, past the promised date, lots to refuse", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().summary.onTime).to.equal(994);
+    expect(res.getBody().summary.pastPromisedShipments).to.equal(22);
     expect(res.getBody().items[0].name).to.equal("Ribbon & Box Packaging");
   });
 }
 
 docs {
-  Deliveries against the promised date, overdue shipments and the lots to refuse with their value, per supplier.
+  Deliveries against the promised date, shipments past it or past their ETA, and the lots to refuse with their value, per supplier.
 }

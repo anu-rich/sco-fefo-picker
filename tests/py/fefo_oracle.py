@@ -11,7 +11,8 @@ ones docs/REFERENCE.md states:
 * the demand plan is spread over each period, day i of an N-day period getting
   floor((i+1)*Q/N) - floor(i*Q/N) baskets, and only days on or after the as-of date count;
 * baskets are exploded through the BOM (alternate lines ignored); each day, each part's demand is
-  filled FEFO from the lots that can be picked that day; demand that cannot be filled is a shortage;
+  filled FEFO from the lots that can be picked that day; demand that cannot be filled is a shortage, counted for
+  the whole plan and for its first 14 days, the as-of date included;
 * a lot's last pick day is its expiration date minus (minimum shelf life + 1) days; whatever is left in
   a lot after that day, or was never pickable, is at risk;
 * incoming lots (the accepted lots of the despatch advices, see ubl_oracle.py) join the same FEFO order from
@@ -213,6 +214,7 @@ def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0, incomin
     used = defaultdict(float)
     demand_total = defaultdict(int)
     short = defaultdict(int)
+    short_by_day = defaultdict(int)
     first_short = {}
     day = day0
     while horizon_end is not None and day <= horizon_end:
@@ -234,6 +236,7 @@ def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0, incomin
                 need -= take
             if need > 0:
                 short[part] += need
+                short_by_day[part, day] += need
                 first_short.setdefault(part, day)
         day += datetime.timedelta(days=1)
 
@@ -283,6 +286,7 @@ def simulate(as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None, factor=1.0, incomin
         per_product[part] = {
             'demand': demand_total[part],
             'shortage': short[part],
+            'shortageNext14Days': sum(short_by_day[part, day0 + datetime.timedelta(days=i)] for i in range(14)),
             'firstShortageDate': first_short.get(part),
             'atRisk': sum(v['atRisk'] for v in result.values() if v['product'] == part),
             'used': sum(v['used'] for v in result.values() if v['product'] == part)

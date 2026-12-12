@@ -4,13 +4,15 @@ Include %occInclude
 /// checked lot by lot before the goods arrive.
 /// <ul>
 /// <li>Expected arrival: the estimated delivery date of the document (cac:EstimatedDeliveryPeriod; else SCO's
-/// estimatedTimeOfArrival of the shipment), or the as-of date once that date has passed, because an overdue
-/// shipment can arrive any time now.</li>
+/// estimatedTimeOfArrival of the shipment), or the as-of date once that date has passed, because such a shipment
+/// can arrive any time now.</li>
 /// <li>Days left at arrival = expiry date minus expected arrival, in calendar days. A lot with the minimum
 /// shelf life (21 days) or fewer left at arrival can never ship to a store: verdict refuse. Every other lot is
 /// accepted; it can be picked from its arrival to its last pick day (expiry minus 22 days) and is incoming
 /// supply of the expiry simulation (<class>FEFO.Risk.Simulation</class>).</li>
-/// <li>Late and early suppliers: days versus requested = expected arrival minus the requested delivery date.</li>
+/// <li>Three dates, kept apart: overdueDays counts from the estimated arrival (ETA), daysPastPromised from the date
+/// the supplier promised, and daysVersusRequested is the expected arrival minus the date the buyer asked for. Only
+/// a promised date that has passed is held against the supplier.</li>
 /// <li>Each document is matched with SCO's supply shipment and its lines (supplier, product, quantity). A
 /// shipment that SCO shows as delivered, or does not know, does not count as incoming supply.</li>
 /// <li>The value of a lot is its quantity at the purchase price: value / quantity of the purchase order line it
@@ -144,6 +146,7 @@ ClassMethod Check(advice As %DynamicObject, asOf As %String = "", minDays As %St
 	set sco = ..Shipment(advice.shipmentId), warnings = []
 	set eta = $select(advice.estimatedArrival '= "":advice.estimatedArrival, 1:sco.estimatedArrival)
 	set requested = $select(advice.requestedDelivery '= "":advice.requestedDelivery, 1:sco.requestedDelivery)
+	set promised = $select(advice.promisedDelivery '= "":advice.promisedDelivery, 1:sco.promisedDelivery)
 	if eta = "" do warnings.%Push("No estimated delivery date in the document or in SCO: the as-of date is used as the arrival")
 	set expected = $select(eta = "":asOf, $zdateh(eta, 3) < day:asOf, 1:eta), arrival = $zdateh(expected, 3)
 
@@ -156,11 +159,10 @@ ClassMethod Check(advice As %DynamicObject, asOf As %String = "", minDays As %St
 	} else {
 		do check.%Set("carrier", "", "null")
 	}
-	for field = "despatchDate", "estimatedArrival", "requestedDelivery", "promisedDelivery" {
-		do ..SetDate(check, field, advice.%Get(field))
-	}
+	do ..SetDate(check, "despatchDate", advice.despatchDate), ..SetDate(check, "estimatedArrival", eta)
+	do ..SetDate(check, "requestedDelivery", requested), ..SetDate(check, "promisedDelivery", promised)
 	set check.expectedArrival = expected
-	set check.overdueDays = $select(eta = "":0, $zdateh(eta, 3) < day:day - $zdateh(eta, 3), 1:0)
+	set check.overdueDays = ..DaysPast(eta, day), check.daysPastPromised = ..DaysPast(promised, day)
 	if requested '= "" {
 		set check.daysVersusRequested = arrival - $zdateh(requested, 3)
 		set check.timing = $select(check.daysVersusRequested > 0:"late", check.daysVersusRequested < 0:"early", 1:"onTime")
@@ -376,6 +378,12 @@ ClassMethod ShipmentLines(uid As %String, Output lines) [ Private ]
 		set price = $select((rs.%Get("lineValue") = "") || (rs.%Get("lineQuantity") <= 0):"", 1:rs.%Get("lineValue") / rs.%Get("lineQuantity"))
 		set lines(rs.%Get("purchaseOrderId")_"|"_(+rs.%Get("purchaseOrderLineNumber"))) = $listbuild(rs.%Get("productId"), +rs.%Get("quantityShipped"), price, rs.%Get("valueCurrency"))
 	}
+}
+
+/// Days since a YYYY-MM-DD date passed, on the $HOROLOG day <var>day</var>; 0 when it has not passed or is not known.
+ClassMethod DaysPast(date As %String, day As %Integer) As %Integer [ Private ]
+{
+	quit $select(date = "":0, $zdateh(date, 3) < day:day - $zdateh(date, 3), 1:0)
 }
 
 /// Set a YYYY-MM-DD field, or null when there is no date.

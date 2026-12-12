@@ -7,7 +7,7 @@
       <Description>First expired, first out for InterSystems Supply Chain Orchestrator (SCO). Reads the suppliers' delivery notes (OASIS UBL 2.1 despatch advices) before the trucks arrive and tells goods-in which lots to refuse; names the next lot to pick, never expired or too close to expiry to ship; plays the demand plan forward in Embedded Python to find the lots that will not be used in time. A contract-first REST API (OpenAPI 2.0), SCO issues, Business KPIs, an IRIS BI dashboard, pages for a handheld and for the warehouse manager. Downloads the contest dataset at install.</Description>
       <Keywords>supply chain orchestrator,sco,fefo,inventory,expiry,suppliers,ubl,despatch advice,goods in,openapi,rest,embedded python,iris bi,kpi</Keywords>
       <Author>
-        <Notes>Written by AI coding agents (Claude, Anthropic) at the request of anu-rich</Notes>
+        <Notes>Written by AI coding agents (Claude, Anthropic) working for the repository owner, anu-rich</Notes>
         <License>MIT</License>
       </Author>
       <Packaging>module</Packaging>

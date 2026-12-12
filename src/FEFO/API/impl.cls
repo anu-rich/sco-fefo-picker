@@ -262,14 +262,15 @@ ClassMethod listDespatchAdvices(asOf As %String, minShelfLifeDays As %Integer, v
 		set asOf = ..AsOf(), minDays = ..MinDays(), which = ..Query("verdict", "any"), supplier = $zconvert(..Query("supplierId"), "U")
 		set checks = ##class(FEFO.Inbound.GoodsIn).List(asOf, minDays)
 		do ##class(FEFO.Inbound.GoodsIn).AddPlan(checks, asOf, minDays)
-		set summary = {"advices":0, "shipmentsInTransit":0, "overdueShipments":0, "lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0, "refusedValue":0}
+		set summary = {"advices":0, "shipmentsInTransit":0, "overdueShipments":0, "pastPromisedShipments":0, "lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0, "refusedValue":0}
 		do summary.%Set("currency", "", "null")
 		set all = [], iter = checks.%GetIterator()
 		while iter.%GetNext(.k, .check) {
 			set summary.advices = summary.advices + 1
 			if check.incoming {
 				set summary.shipmentsInTransit = summary.shipmentsInTransit + 1
-				if check.overdueDays > 0 set summary.overdueShipments = summary.overdueShipments + 1
+				if check.overdueDays set summary.overdueShipments = summary.overdueShipments + 1
+				if check.daysPastPromised set summary.pastPromisedShipments = summary.pastPromisedShipments + 1
 			}
 			set totals = check.summary
 			set summary.lots = summary.lots + totals.lots, summary.units = summary.units + totals.units

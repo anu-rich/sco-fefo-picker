@@ -1,7 +1,7 @@
 {
   "name": "FEFOUnitsAtRisk",
-  "label": "Units that will not be used before they expire",
-  "description": "Units in stock the demand plan will not use before expiry: expired, too soon to ship, or left after the last pick day.",
+  "label": "Units too old to ship before the plan uses them",
+  "description": "Units in stock that are too old to ship, or will be before the demand plan uses them.",
   "type": "DeepSee",
   "baseObject": "ProductInventory",
   "status": "Active",

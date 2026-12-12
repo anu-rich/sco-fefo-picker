@@ -3,8 +3,10 @@ xml.etree (not the application's ObjectScript parser) and the contest CSV files,
 application should answer. Standard library only; nothing here imports or calls the application.
 
 Rules, as docs/REFERENCE.md states them:
-* the expected arrival of a shipment still in transit is its estimated delivery date, or the as-of date when
-  that date has passed (an overdue shipment can come any time now);
+* the expected arrival of a shipment still in transit is its estimated delivery date (ETA), or the as-of date when
+  that date has passed (the shipment can come any time now);
+* a shipment in transit is past its ETA when that date is before the as-of date, and past the promised date when the
+  CommittedDeliveryDate of the contest's file is;
 * days left at arrival = expiry date - expected arrival, in calendar days;
 * a lot is refused when it has the minimum shelf life (21 days) or fewer left at arrival, because no store
   shipment could take it; every other lot is accepted and becomes incoming supply on its arrival day;
@@ -123,18 +125,20 @@ def refused(as_of, min_days=MIN_SHELF_LIFE_DAYS):
 def suppliers(as_of, min_days=MIN_SHELF_LIFE_DAYS):
     """{supplier id: figures} for every supplier, and under None the same for all of them together."""
     names = {r['ID']: r['Name'] for r in fefo_oracle._rows('suppliers.csv')}
-    fields = ('deliveries', 'onTime', 'late', 'shipmentsInTransit', 'overdueShipments', 'refusedLots', 'refusedUnits', 'refusedValue')
+    fields = ('deliveries', 'onTime', 'late', 'shipmentsInTransit', 'overdueShipments', 'pastPromisedShipments', 'refusedLots', 'refusedUnits', 'refusedValue')
     out = {key: dict.fromkeys(fields, 0) for key in [None, *names]}
     for key, name in names.items():
         out[key]['name'] = name
+    day = datetime.date.fromisoformat(as_of)
     for r in fefo_oracle._rows('supplyShipments.csv'):
         if not r['DeliveryDate'].strip():
+            for row in (out[None], out[r['SupplierId']]):
+                row['pastPromisedShipments'] += _date(r['CommittedDeliveryDate']) < day
             continue
         late = (datetime.datetime.fromisoformat(r['DeliveryDate']) - datetime.datetime.fromisoformat(r['CommittedDeliveryDate'])) > TOLERANCE
         for row in (out[None], out[r['SupplierId']]):
             row['deliveries'] += 1
             row['late' if late else 'onTime'] += 1
-    day = datetime.date.fromisoformat(as_of)
     for advice, lots in check(as_of, min_days):
         refused_lots = [lot for lot in lots if lot['verdict'] == 'refuse']
         for row in (out[None], out[advice['supplierId']]):

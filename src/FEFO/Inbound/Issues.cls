@@ -6,7 +6,7 @@ Include %occInclude
 /// <p>Same route as <class>FEFO.Risk.Issues</class>, SCO's Data API with triggerType API; here
 /// triggerObjectId FEFODespatchAdvice, impactedObjectType SupplyShipment and impactedObjectId the shipment
 /// uid, and the description names the lot and the reason. Severity: 1 when the shipment arrives within two
-/// days (or is overdue), 2 within a week, 3 later. A lot that is no longer refused, for example after a
+/// days (or is past its ETA), 2 within a week, 3 later. A lot that is no longer refused, for example after a
 /// change of the as-of date or a corrected despatch advice, gets its issue closed. Issue uids are
 /// FEFO-IN-&lt;despatch advice id&gt;-L&lt;line&gt;-&lt;n&gt;. Runs with the other issue sync: at every start,
 /// after every change of the as-of date, every night and after a despatch advice is received or removed.</p>
@@ -104,7 +104,7 @@ ClassMethod Sync(dryRun As %Boolean = 0, Output result As %DynamicObject) As %St
 	quit sc
 }
 
-/// 1 when the shipment arrives within two days (or is overdue), 2 within a week, 3 later.
+/// 1 when the shipment arrives within two days (or is past its ETA), 2 within a week, 3 later.
 ClassMethod Severity(daysToArrival As %Integer) As %Integer
 {
 	quit $select(daysToArrival <= 2:1, daysToArrival <= 7:2, 1:3)

@@ -16,6 +16,11 @@ from playwright.sync_api import sync_playwright
 base, user, password, out = sys.argv[1:5]
 here = pathlib.Path(__file__).resolve().parent
 results, errors = [], []
+# a click on a supplier's name scrolls to the message above it: all of it is on the screen, or it starts at the top
+MESSAGE_IN_SIGHT = """(() => {
+  const box = document.getElementById('message').getBoundingClientRect();
+  return box.height > 0 && box.top > -2 && (box.bottom < innerHeight + 2 || box.top < 2);
+})()"""
 
 
 def save(name, page, **options):
@@ -64,8 +69,6 @@ with sync_playwright() as p:
         save('home', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': answers['y'] + answers['height']})
         page.locator('header.top .chip').evaluate("e => e.style.visibility = 'hidden'")
         save('home-cut', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 800})
-        page.set_viewport_size({'width': 390, 'height': 844})
-        save('home-phone', page, full_page=True)
 
     def picker():
         page = open_page(phone, '/fefo/ui/picker.html?product=popcorn&quantity=300', "document.querySelectorAll('#result .pick').length === 1 && !!document.querySelector('#result table')")
@@ -87,15 +90,25 @@ with sync_playwright() as p:
         page = open_page(desk, '/fefo/ui/goods-in.html', "!!document.querySelector('#refuse td.mono') && !!document.querySelector('#suppliers button')")
         save('goods-in', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 880}, full_page=True)
         save('suppliers', page, clip=part(page, 'h2:has-text("Suppliers")', '#suppliers-total'), full_page=True)
+        tiles = {name: page.inner_text('#' + name).replace('\n', ' ') for name in ('s-refuse', 's-refuse-note', 's-shipments', 's-shipments-note', 's-accept', 's-accept-note', 's-late', 's-late-note')}
+        print(tiles)
+        api = page.evaluate("async () => [(await (await fetch('../api/v1/despatch-advices?limit=1')).json()).summary, (await (await fetch('../api/v1/expiry-risk?limit=1')).json()).summary.incoming]")
+        assert [tiles[name] for name in ('s-refuse', 's-shipments', 's-accept', 's-late')] == [str(n) for n in (api[0]['refusedLots'], api[0]['shipmentsInTransit'], api[0]['acceptedLots'], api[1]['lotsAtRisk'])], 'the tiles and the API differ'
         page.locator('#refuse a[data-issue]').first.click()
         page.wait_for_selector('#issue-box dl, #issue-box .error', timeout=30000)
         print(page.inner_text('#issue-box'))
         assert page.locator('#issue-box dl').count() == 1, 'the issue did not open'
         save('issue', page)
         page.click('#issue-box [data-close]')
-        page.select_option('#supplier', label='Golden Oven Bakery')
-        print('Golden Oven Bakery:', page.inner_text('#refuse-total'), page.input_value('#message-text'), sep='\n')
+        for name in page.locator('#suppliers button').all_inner_texts():
+            page.locator('#suppliers button', has_text=name).click()
+            page.wait_for_function(MESSAGE_IN_SIGHT, timeout=10000)
+            assert page.inner_text('#s-refuse') == str(page.locator('#refuse td.mono').count()), 'the tile and the list differ'
+            print('---', name, '|', page.inner_text('#s-shipments'), 'on the way,', page.inner_text('#s-shipments-note'), page.input_value('#message-text'), sep='\n')
+        page.select_option('#supplier', label='Cocoa Ridge Chocolatiers')
         save('supplier-message', page, clip=part(page, 'h2:has-text("Refuse before unloading")', '#message'), full_page=True)
+        page.locator('#shipments button', has_text='DA-20261203-df41b076').click()
+        save('shipments', page, clip=part(page, 'h2:has-text("Shipments on the way")', '#shipments tr:nth-child(9)'), full_page=True)
         page.click('#example')
         page.wait_for_function("document.getElementById('document').value.length > 100", timeout=30000)
         page.click('#dry')
@@ -105,6 +118,7 @@ with sync_playwright() as p:
     def risk():
         page = open_page(desk, '/fefo/ui/risk.html', "!!document.querySelector('#lots td.mono') && document.querySelectorAll('#products tr').length > 10")
         save('risk', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 880}, full_page=True)
+        save('parts', page, clip=part(page, '#parts', '#products'), full_page=True)
         page = open_page(desk, '/fefo/ui/risk.html?reason=expired', "document.querySelectorAll('#lots td.mono').length > 0")
         print('expired lots listed:', page.inner_text('#count'))
         page = open_page(desk, '/fefo/ui/risk.html?reason=notUsedInTime', "document.querySelectorAll('#lots td.mono').length > 0")
@@ -119,6 +133,23 @@ with sync_playwright() as p:
         op.scroll_into_view_if_needed()
         op.screenshot(path=f'{out}/api-console.png')
         results.append('api-console')
+
+    def phones():
+        """Every page on a phone, 390 px wide: none may be wider than the screen (tables scroll in their own box)."""
+        for name, path, ready in (
+                ('home', '/fefo/ui/', "document.querySelectorAll('#answers li').length === 4 && document.getElementById('t-risk').textContent.includes('%')"),
+                ('goods-in', '/fefo/ui/goods-in.html', "!!document.querySelector('#suppliers button')"),
+                ('risk', '/fefo/ui/risk.html', "!!document.querySelector('#lots td.mono') && document.querySelectorAll('#products tr').length > 10"),
+                ('api', '/fefo/ui/api.html', "document.querySelectorAll('details.op').length > 20")):
+            page = open_page(phone, path, ready)
+            width, height = page.evaluate('[document.documentElement.scrollWidth, document.documentElement.scrollHeight]')
+            save(name + '-phone', page, clip={'x': 0, 'y': 0, 'width': 390, 'height': min(height, 3600)}, full_page=True)
+            assert width <= 390, f'{path} is {width} px wide on a phone'
+            if name == 'goods-in':
+                page.locator('#suppliers button').first.tap()
+                page.wait_for_function(MESSAGE_IN_SIGHT, timeout=10000)
+                page.wait_for_timeout(800)
+                save('message-phone', page)
 
     def dashboard():
         page = wide.new_page()
@@ -140,7 +171,7 @@ with sync_playwright() as p:
         save('cover', page)
         shutil.rmtree(folder)
 
-    for action in (home, picker, goods_in, risk, console, dashboard, cover):
+    for action in (home, picker, goods_in, risk, console, phones, dashboard, cover):
         try:
             action()
         except Exception as error:  # keep going: one failed page should not hide the others

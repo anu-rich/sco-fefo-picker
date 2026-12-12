@@ -24,6 +24,21 @@ Method TestNothingToDo()
 	do $$$AssertEquals(##class(FEFO.Core.Today).Order(risk).title, "No part to order")
 }
 
+/// What is missing within 14 days comes first; without any, only the end of the plan is named.
+Method TestTheFirstShortage()
+{
+	set risk = {"asOf":"2026-12-11", "horizon":{"to":"2027-03-12", "next14DaysTo":"2026-12-24"}, "products":[
+		{"productId":"NONE-1", "name":"Alpha (8 oz)", "shortage":50, "shortageNext14Days":5, "firstShortageDate":"2026-12-20"},
+		{"productId":"NONE-2", "name":"Beta", "shortage":1200, "shortageNext14Days":0, "firstShortageDate":"2027-01-05"}
+	]}
+	set answer = ##class(FEFO.Core.Today).Order(risk)
+	do $$$AssertEquals(answer.title_"|"_answer.units_"|"_answer.next14Days.units, "Order Alpha|50|5")
+	do $$$AssertEquals(answer.detail, "The demand plan runs short on Dec 20, even with the trucks on the way: 5 units missing by Dec 24. Open orders should bring none by then. By Mar 12: 50 missing, none on order.")
+	do risk.products.%Remove(0)
+	set answer = ##class(FEFO.Core.Today).Order(risk)
+	do $$$AssertEquals(answer.title_"|"_answer.detail, "Order Beta|The demand plan runs short on Jan 5, even with the trucks on the way. By Mar 12: 1,200 missing, none on order.")
+}
+
 /// More than three lots on their last days: the last day first, then the most units, and the rest as a number.
 Method TestManyLotsOnTheirLastDays()
 {

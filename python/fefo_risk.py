@@ -14,7 +14,7 @@ The model, in plain words:
    day while it has more days left than the minimum shelf life, so its last pick day is its expiration
    date minus (minimum shelf life + 1) days. Each day's demand takes from the pickable lots in FEFO order
    (expiration timestamp, lots without a date last, then lot id). Demand that no lot can cover is a
-   shortage.
+   shortage; per part it is counted for the whole plan and for the next 14 days, the as-of date included.
 4. Incoming supply. Lots on the way (the accepted lots of the suppliers' despatch advices) join the same
    FEFO order from their arrival day on. IRIS decides which lots are accepted and when they arrive
    (FEFO.Inbound.GoodsIn); this module only uses them.
@@ -31,6 +31,7 @@ from collections import defaultdict
 
 DESCRIPTION_LIMIT = 128  # SC.Data.Issue.description holds 128 characters
 REASONS = ('expired', 'tooSoonToShip', 'notUsedInTime')
+SOON_DAYS = 14  # the days of shortageNext14Days, the as-of date included
 
 
 def _number(value):
@@ -204,6 +205,8 @@ def run(lot_rows, plan_rows, bom_rows, product_rows, threshold_rows, as_of, min_
 
     # walk each (site, part): a pointer skips lots whose last pick day has passed
     shortage = defaultdict(float)
+    shortage_soon = defaultdict(float)
+    soon_ends = day0 + datetime.timedelta(days=SOON_DAYS)
     first_short = {}
     demand_total = defaultdict(float)
     for key, per_day in demand.items():
@@ -225,6 +228,8 @@ def run(lot_rows, plan_rows, bom_rows, product_rows, threshold_rows, as_of, min_
                 index += 1
             if need > 0:
                 shortage[key[1]] += need
+                if day < soon_ends:
+                    shortage_soon[key[1]] += need
                 if key[1] not in first_short or day < first_short[key[1]]:
                     first_short[key[1]] = day
 
@@ -311,7 +316,8 @@ def run(lot_rows, plan_rows, bom_rows, product_rows, threshold_rows, as_of, min_
             'incomingAtRisk': _whole(sum(lot['atRisk'] for lot in coming)),
             'demand': _whole(demand_total.get(part, 0)),
             'used': _whole(sum(lot['usedByPlan'] for lot in mine) + sum(lot['usedByPlan'] for lot in coming)),
-            'shortage': _whole(shortage.get(part, 0)), 'firstShortageDate': _iso(first_short.get(part)),
+            'shortage': _whole(shortage.get(part, 0)), 'shortageNext14Days': _whole(shortage_soon.get(part, 0)),
+            'firstShortageDate': _iso(first_short.get(part)),
             'atRisk': _whole(sum(lot['atRisk'] for lot in mine)),
             'lotsAtRisk': sum(1 for lot in mine if lot['reason']),
             'lowerThreshold': _whole(lower) if lower is not None else None,
@@ -344,7 +350,8 @@ def run(lot_rows, plan_rows, bom_rows, product_rows, threshold_rows, as_of, min_
         },
     }
     horizon = {'from': as_of, 'to': _iso(horizon_end),
-               'days': (horizon_end - day0).days + 1 if horizon_end else 0}
+               'days': (horizon_end - day0).days + 1 if horizon_end else 0,
+               'next14DaysTo': _iso(soon_ends - datetime.timedelta(days=1))}
     return {
         'asOf': as_of, 'minShelfLifeDays': min_days, 'demandFactor': factor, 'site': site or None,
         'horizon': horizon, 'summary': summary, 'lots': lots, 'incoming': incoming, 'products': products,

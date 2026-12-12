@@ -36,7 +36,7 @@ class ContestDataTest(unittest.TestCase):
         self.assertEqual(summary['byReason']['expired'], {'lots': 8, 'units': 5091})
         self.assertEqual(summary['byReason']['tooSoonToShip'], {'lots': 54, 'units': 64569})
         self.assertEqual(summary['byReason']['notUsedInTime'], {'lots': 35, 'units': 36061})
-        self.assertEqual(result['horizon'], {'from': '2026-12-11', 'to': '2027-03-12', 'days': 92})
+        self.assertEqual(result['horizon'], {'from': '2026-12-11', 'to': '2027-03-12', 'days': 92, 'next14DaysTo': '2026-12-24'})
 
     def test_agrees_with_the_oracle(self):
         data = contest_rows()
@@ -53,7 +53,8 @@ class ContestDataTest(unittest.TestCase):
                         for part, w in want['products'].items():
                             g = next(p for p in app['products'] if p['productId'] == part)
                             first = w['firstShortageDate'].isoformat() if w['firstShortageDate'] else None
-                            self.assertEqual((g['demand'], g['shortage'], g['firstShortageDate']), (w['demand'], w['shortage'], first), part)
+                            self.assertEqual((g['demand'], g['shortage'], g['shortageNext14Days'], g['firstShortageDate']),
+                                             (w['demand'], w['shortage'], w['shortageNext14Days'], first), part)
 
     def test_agrees_with_the_oracle_with_incoming_supply(self):
         """The accepted lots of the despatch advices (as the oracle reads them) as incoming supply."""
@@ -80,8 +81,8 @@ class ContestDataTest(unittest.TestCase):
                         for part, w in want['products'].items():
                             g = next(p for p in app['products'] if p['productId'] == part)
                             first = w['firstShortageDate'].isoformat() if w['firstShortageDate'] else None
-                            self.assertEqual((g['demand'], g['shortage'], g['firstShortageDate'], g['incomingUnits']),
-                                             (w['demand'], w['shortage'], first, w['incoming']), part)
+                            self.assertEqual((g['demand'], g['shortage'], g['shortageNext14Days'], g['firstShortageDate'], g['incomingUnits']),
+                                             (w['demand'], w['shortage'], w['shortageNext14Days'], first, w['incoming']), part)
 
     def test_suggestions_fit_an_sco_issue(self):
         for min_days in (21, 7):
@@ -149,6 +150,12 @@ class ModelTest(unittest.TestCase):
         product = result['products'][0]
         self.assertEqual((product['shortage'], product['firstShortageDate'], product['incomingUnits']), (15, '2027-01-02', 15))
         self.assertEqual(result['summary']['incoming'], {'lots': 1, 'units': 15, 'usedUnits': 15, 'lotsAtRisk': 0, 'unitsAtRisk': 0})
+
+    def test_the_shortage_of_the_next_14_days(self):
+        plan = [['S1', 'P1', '2027-01-01', 20, 200]]
+        product = fefo_risk.run([['a', 'S1', 'P1', 125, None, '2027-06-01']], plan, [], self.PRODUCTS, [], '2027-01-01')['products'][0]
+        # 10 a day: 125 last until day 13 (5 short); day 14 is the last of the 14 days, 10 more; 6 more days to the end of the plan
+        self.assertEqual((product['firstShortageDate'], product['shortageNext14Days'], product['shortage']), ('2027-01-13', 15, 75))
 
     def test_an_incoming_lot_not_used_before_its_last_pick_day(self):
         plan = [['S1', 'P1', '2027-01-01', 10, 10]]
