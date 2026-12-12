@@ -19,7 +19,7 @@ results, errors = [], []
 # a click on a supplier's name scrolls to the message above it: all of it is on the screen, or it starts at the top
 MESSAGE_IN_SIGHT = """(() => {
   const box = document.getElementById('message').getBoundingClientRect();
-  return box.height > 0 && box.top > -2 && (box.bottom < innerHeight + 2 || box.top < 2);
+  return box.height > 0 && box.top > -2 && (box.bottom < innerHeight + 2 || box.top < 16);
 })()"""
 
 
@@ -135,7 +135,8 @@ with sync_playwright() as p:
         results.append('api-console')
 
     def phones():
-        """Every page on a phone, 390 px wide: none may be wider than the screen (tables scroll in their own box)."""
+        """Every page on a phone, 390 px wide: none is wider than the screen, and the lists people work through need no
+        scrolling sideways either (the other tables scroll in their own box)."""
         for name, path, ready in (
                 ('home', '/fefo/ui/', "document.querySelectorAll('#answers li').length === 4 && document.getElementById('t-risk').textContent.includes('%')"),
                 ('goods-in', '/fefo/ui/goods-in.html', "!!document.querySelector('#suppliers button')"),
@@ -145,7 +146,12 @@ with sync_playwright() as p:
             width, height = page.evaluate('[document.documentElement.scrollWidth, document.documentElement.scrollHeight]')
             save(name + '-phone', page, clip={'x': 0, 'y': 0, 'width': 390, 'height': min(height, 3600)}, full_page=True)
             assert width <= 390, f'{path} is {width} px wide on a phone'
+            assert page.evaluate("[...document.querySelectorAll('.cards')].every((t) => t.parentElement.scrollWidth <= t.parentElement.clientWidth)"), f'{path}: a list is wider than the phone'
+            if name == 'risk':
+                save('parts-phone', page, clip=part(page, '#parts', '#products tr:nth-child(6)', 0), full_page=True)
             if name == 'goods-in':
+                save('suppliers-phone', page, clip=part(page, 'h2:has-text("Suppliers")', '#suppliers-total', 0), full_page=True)
+                save('shipments-phone', page, clip=part(page, 'h2:has-text("Shipments on the way")', '#shipments tr:nth-child(9)', 0), full_page=True)
                 page.locator('#suppliers button').first.tap()
                 page.wait_for_function(MESSAGE_IN_SIGHT, timeout=10000)
                 page.wait_for_timeout(800)

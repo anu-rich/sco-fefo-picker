@@ -133,7 +133,8 @@ The contest's data is a snapshot of Friday, December 11, 2026. Every figure here
 
 <img src="docs/dashboard.png" alt="IRIS BI dashboard: the stock by expiry status, product and days left, and the units that get too old before the plan uses them, by reason and product" width="860">
 
-The IRIS BI dashboard: in "Units by days left" only the bars from 22 days on can still go to a store, 53,123 units.
+The IRIS BI dashboard: in "Units by days left until expiry" only the bars from 22 days on can still go to a store, 53,123 of
+122,783 units.
 
 Pictures: taken by CI from the installed application ([`screenshots.yml`](.github/workflows/screenshots.yml)).
 

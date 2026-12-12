@@ -71,7 +71,7 @@ footer { max-width: 70rem; margin: 0 auto; padding: 0.75rem 1rem 1.5rem; color: 
 }
 
 /* tiles */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; box-shadow: var(--shadow); }
 .tile .label { font-size: 0.95rem; line-height: 1.35; }
 .tile .value { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; letter-spacing: -0.01em; }
@@ -125,7 +125,46 @@ td.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-
 .sev1 { background: var(--bad-bg); color: var(--bad); } .sev2 { background: var(--warn-bg); color: var(--warn); } .sev3 { background: var(--chip); color: var(--muted); }
 details { margin: 0.5rem 0; } summary { cursor: pointer; color: var(--accent); }
 
+/* tables on a phone: the lists people work through (.cards) become cards, with nothing to scroll sideways; in the
+   wide ones (.names) the name stays in sight */
+@media (max-width: 40rem) {
+  .cards, .cards tbody, .cards tfoot { display: block; }
+  .cards thead { display: none; }
+  .cards tr { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.75rem; padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--line); }
+  .cards tfoot tr, .cards tbody:last-child tr:last-child { border-bottom: 0; }
+  .cards td { padding: 0; border: 0; text-align: left; }
+  .cards tbody tr > .mono { font-weight: 700; }
+  .cards br { display: none; }
+  .cards .nowrap > .sev { margin-left: 0.35rem; }
+
+  /* lot, units | product, days left | supplier, expires | arrives, issue */
+  #refuse td:nth-child(3) { order: 1; }
+  #refuse td:nth-child(5) { order: 2; text-align: right; }
+  #refuse td:nth-child(5)::after, #refuse-total td:nth-child(2)::after { content: " units"; }
+  #refuse td:nth-child(4) { order: 3; }
+  #refuse td:nth-child(8) { order: 4; text-align: right; }
+  #refuse td:nth-child(8)::after { content: " days left"; }
+  #refuse td:nth-child(2) { order: 5; }
+  #refuse td:nth-child(7) { order: 6; text-align: right; }
+  #refuse td:nth-child(7)::before { content: "expires "; }
+  #refuse td:nth-child(1) { order: 7; }
+  #refuse td:nth-child(1)::before { content: "arrives "; }
+  #refuse td:nth-child(9) { order: 8; text-align: right; }
+  #refuse td:nth-child(6), #refuse-total td:nth-child(n+3) { display: none; }
+  #refuse td[colspan]::before { content: none; }
+
+  /* severity, lot, product; the action, which names the units and the date; the issue */
+  #lots tr { grid-template-columns: auto auto 1fr; }
+  #lots td:nth-child(n+4):nth-child(-n+6) { display: none; }
+  #lots td:nth-child(n+7) { grid-column: 1 / -1; font-weight: 400; }
+
+  .wide td { white-space: nowrap; }
+  .names td:first-child, .names th:first-child { position: sticky; left: 0; min-width: 8.5rem; white-space: normal; background: var(--card); box-shadow: 1px 0 0 var(--line); }
+  .names .chosen td:first-child { background: var(--warn-bg); }
+}
+
 /* goods in */
+#message { scroll-margin: 0.75rem; }
 .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 button.link { background: none; border: 0; border-radius: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 400; text-align: left; text-decoration: underline; cursor: pointer; }
 tr.chosen > td { background: var(--warn-bg); }

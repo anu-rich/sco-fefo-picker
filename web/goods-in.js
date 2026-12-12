@@ -129,7 +129,7 @@
         '<td><button type="button" class="link" data-lots="lots-' + i + '" aria-expanded="false">' + html(a.id) + '</button></td>' +
         '<td class="num">' + a.summary.acceptedLots + (a.summary.refusedLots ? ' <span class="sev sev1">' + a.summary.refusedLots + ' refuse</span>' : '') + '</td>' +
         '<td class="num">' + num(a.summary.units) + '</td><td class="num">' + num(used) + '</td><td class="num">' + (late ? num(late) : '') + '</td></tr>' +
-        '<tr id="lots-' + i + '" class="lots" hidden><td colspan="8">' + lotsTable(a) + '<p class="hint">' + (a.requestedDelivery ? 'Asked for ' + html(day(a.requestedDelivery)) + '. ' : '') + documentLink(a) + ' (UBL document as received)</p></td></tr>';
+        '<tr id="lots-' + i + '" class="lots" hidden><td colspan="8">' + lotsTable(a) + '<p class="hint">' + (a.requestedDelivery ? 'Requested delivery: ' + html(day(a.requestedDelivery)) + '. ' : '') + documentLink(a) + ' (UBL document as received)</p></td></tr>';
     }).join('') || '<tr><td colspan="8">No delivery note received.</td></tr>';
   }
 

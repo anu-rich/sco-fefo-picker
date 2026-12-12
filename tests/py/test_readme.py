@@ -92,7 +92,7 @@ class FiguresTest(unittest.TestCase):
             f"{units(at_risk[14])} units at risk instead of {units(at_risk[21])}",
             f"If stores took goods with 7 days left, it would be {units(at_risk[7])}",
             f"{len(lots)} in stock, {len(ubl_oracle.refused(AS_OF))} on the trucks",
-            f'only the bars from 22 days on can still go to a store, {units(can_ship)} units',
+            f'only the bars from 22 days on can still go to a store, {units(can_ship)} of {units(stock)} units',
         ])
         without = fefo_oracle.simulate(AS_OF)['lots'].values()
         double = fefo_oracle.simulate(AS_OF, factor=2, incoming=ubl_oracle.incoming(AS_OF))['lots'].values()

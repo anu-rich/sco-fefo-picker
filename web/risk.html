@@ -51,14 +51,14 @@
     <p id="sync-result" class="success" hidden></p>
 
     <h2>Lots, most urgent first</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap"><table class="cards">
       <thead><tr><th>Sev.</th><th>Lot</th><th>Product</th><th class="num">At risk</th><th>Expires</th><th>Last pick</th><th>Suggested action</th><th>SCO issue</th></tr></thead>
       <tbody id="lots"><tr><td colspan="8">Loading...</td></tr></tbody>
     </table></div>
     <p><button type="button" id="more" class="secondary" hidden>Show more</button> <span class="hint" id="count"></span></p>
 
     <h2 id="parts">Per part: what runs short, and when</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap"><table class="wide names">
       <thead><tr><th>Part</th><th>Runs short</th><th class="num" id="short-soon">Short in 14 days</th><th class="num" id="short-all">Short in all</th><th class="num">Demand</th><th class="num">Used</th><th class="num">At risk</th><th class="num">Pickable now</th><th class="num">On the way</th><th>First arrives</th><th class="num">Reorder point</th></tr></thead>
       <tbody id="products"><tr><td colspan="11">Loading...</td></tr></tbody>
     </table></div>
