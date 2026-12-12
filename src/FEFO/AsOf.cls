@@ -1,3 +1,5 @@
+Include %occInclude
+
 /// The as-of date: the one "today" that every calculation in this application uses.
 /// <p>The contest dataset is a snapshot taken on Friday 2026-12-11, so that is the default.
 /// The setting is a date (YYYY-MM-DD) or the word <code>today</code> (the container's clock).
@@ -8,7 +10,7 @@
 /// 0 days left or fewer, <b>TooSoonToShip</b> with 1 to <method>ShipWindowDays</method> days left (the
 /// contest's "within the next 3 weeks"), and <b>OkToShip</b> after that.</p>
 /// <p>IRIS BI cubes that depend on the as-of date declare <code>Parameter ASOFDEPENDENT = 1;</code>;
-/// <method>Refresh</method> rebuilds them whenever the effective date changes.</p>
+/// <method>Refresh</method> rebuilds them whenever the effective date or the stock has changed.</p>
 Class FEFO.AsOf
 {
 
@@ -128,24 +130,36 @@ ClassMethod DependentCubes() As %List
 	quit list
 }
 
-/// Rebuild every as-of dependent cube whose last build used another date (all of them when
+/// Rebuild every as-of dependent cube whose last build saw another date or another stock (all of them when
 /// <var>force</var> is 1). <var>rebuilt</var> returns the rebuilt cube names, comma separated.
 ClassMethod Refresh(force As %Boolean = 0, Output rebuilt As %String) As %Status
 {
-	set sc = $$$OK, rebuilt = "", date = ..Date()
+	set sc = $$$OK, rebuilt = "", state = ..Date()_"|"_..Stock()
 	set cubes = ..DependentCubes(), ptr = 0
 	while $listnext(cubes, ptr, cube) {
-		if 'force && ($get(^FEFO.Config("asOfBuilt", $zconvert(cube, "U"))) = date) continue
+		if 'force && ($get(^FEFO.Config("asOfBuilt", $zconvert(cube, "U"))) = state) continue
 		set sc1 = ##class(FEFO.Setup).BuildCube(cube)
 		if $$$ISERR(sc1) {
 			set sc = $$$ADDSC(sc, sc1)
 			continue
 		}
-		try { do ##class(%DeepSee.Utils).%KillCache(cube) } catch {}
-		set ^FEFO.Config("asOfBuilt", $zconvert(cube, "U")) = date
+		set ^FEFO.Config("asOfBuilt", $zconvert(cube, "U")) = state
 		set rebuilt = rebuilt_$select(rebuilt = "":"", 1:",")_cube
 	}
 	quit sc
+}
+
+/// A fingerprint of the stock: every lot with its product, site, quantity and expiration date.
+ClassMethod Stock() As %String [ Private ]
+{
+	set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid, productId, siteLocationId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE quantity > 0 ORDER BY uid")
+	if rs.%SQLCODE < 0 $$$ThrowStatus($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message))
+	set print = ""
+	while rs.%Next() {
+		set lot = $listtostring($listbuild(rs.%Get("uid"), rs.%Get("productId"), rs.%Get("siteLocationId"), rs.%Get("quantity"), rs.%Get("expirationDate")), "|")
+		set print = ##class(FEFO.Util.Http).SHA256(print_$zconvert(lot, "O", "UTF8"))
+	}
+	quit print
 }
 
 }

@@ -11,8 +11,9 @@ Include %occInclude
 /// </ul>
 /// The risk is the simulation for the as-of setting with the standard 21-day rule, incoming supply included
 /// (the accepted lots of the suppliers' despatch advices); the same result refreshes
-/// <class>FEFO.Data.LotRisk</class> and the cube FEFOLotRisk behind the SCO KPIs. Running the sync again
-/// changes nothing; it runs at every container start, after every change of the as-of date and on
+/// <class>FEFO.Data.LotRisk</class> and the cube FEFOLotRisk, and the cube FEFOLotExpiry follows the stock, so
+/// that the SCO KPIs and the dashboard agree with the issues at once. Running the sync again changes nothing; it
+/// runs at every container start, after every change of the as-of date and on
 /// <code>POST /api/v1/expiry-risk/issues</code>. Issue uids are FEFO-&lt;first 8 characters of the lot id&gt;-&lt;n&gt;.
 Class FEFO.Risk.Issues
 {
@@ -30,7 +31,8 @@ ClassMethod Sync(dryRun As %Boolean = 0, Output result As %DynamicObject) As %St
 	try {
 		set asOf = ##class(FEFO.AsOf).Date(), minDays = ##class(FEFO.Core.Inventory).#MINSHELFLIFEDAYS
 		set risk = ##class(FEFO.Risk.Simulation).Run(asOf, minDays, "", 1, 1)
-		// the risk table and its cube (the SCO KPIs on the simulation) follow the same result
+		// the cubes behind the SCO KPIs and the dashboard follow: the lots in stock, and the risk table with this result
+		set stockStatus = $select(dryRun:$$$OK, 1:##class(FEFO.AsOf).Refresh(0))
 		set tableStatus = $select(dryRun:$$$OK, 1:##class(FEFO.Data.LotRisk).Refresh(risk))
 		set iter = risk.lots.%GetIterator()
 		while iter.%GetNext(.k, .lot) {
@@ -89,6 +91,7 @@ ClassMethod Sync(dryRun As %Boolean = 0, Output result As %DynamicObject) As %St
 		do result.%Set("dryRun", ''dryRun, "boolean")
 		set result.triggerObjectId = ..#TRIGGER, result.lotsAtRisk = atRisk
 		set result.opened = opened, result.updated = updated, result.unchanged = unchanged, result.closed = closed
+		if $$$ISERR(stockStatus) do failures.%Push({"change":"stockCube", "error":($system.Status.GetErrorText(stockStatus))})
 		if $$$ISERR(tableStatus) do failures.%Push({"change":"riskTable", "error":($system.Status.GetErrorText(tableStatus))})
 		set result.failed = failures.%Size(), result.changes = changes, result.failures = failures
 		if 'dryRun {

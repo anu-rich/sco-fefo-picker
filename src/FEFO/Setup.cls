@@ -390,7 +390,8 @@ ClassMethod BuildSCOCubes(verbose As %Boolean = 1) As %Status
 }
 
 /// Build one of this application's IRIS BI cubes, trying again every 10 seconds for up to 5 minutes
-/// while another process (SCO's per-minute task) holds its lock (ERROR #20005).
+/// while another process (SCO's per-minute task) holds its lock (ERROR #20005). SCO's KPI values and the
+/// dashboard are answered from IRIS BI's result cache when they can be, so the cube's part of it is cleared.
 ClassMethod BuildCube(cube As %String, verbose As %Boolean = 0) As %Status
 {
 	set sc = $$$OK
@@ -400,6 +401,8 @@ ClassMethod BuildCube(cube As %String, verbose As %Boolean = 0) As %Status
 		if verbose write "  cube ", cube, " is locked by another process; trying again in 10 s (attempt ", attempt, " of 30)", !
 		hang 10
 	}
+	// the cache is kept under the cube's name in upper case
+	if $$$ISOK(sc) set sc = ##class(%DeepSee.Query.Engine).%ClearCache($zconvert(cube, "U"))
 	quit sc
 }
 
@@ -434,7 +437,7 @@ ClassMethod ScheduleTask() As %Status
 	if ..FindTask() '= "" quit $$$OK
 	set task = ##class(%SYS.Task).%New()
 	set task.Name = ##class(FEFO.Task.AsOfRefresh).#TaskName
-	set task.Description = "Rebuilds the as-of cubes when the as-of date is 'today' and syncs the SCO issues for lots at expiry risk and lots on the way to refuse"
+	set task.Description = "Rebuilds the as-of cubes when the date or the stock has changed and syncs the SCO issues for lots at expiry risk and lots on the way to refuse"
 	set task.NameSpace = $namespace
 	set task.TaskClass = "FEFO.Task.AsOfRefresh"
 	set task.TimePeriod = 0

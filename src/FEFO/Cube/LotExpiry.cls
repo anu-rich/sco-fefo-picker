@@ -1,7 +1,7 @@
 /// IRIS BI cube over the SCO inventory lots that have stock (SC.Data.ProductInventory with quantity
 /// above 0, one fact per lot), with an expiry status computed against the as-of date (see
 /// <class>FEFO.AsOf</class>). Because the status is computed when facts are built,
-/// <method>FEFO.AsOf.Refresh</method> rebuilds this cube whenever the effective as-of date changes.
+/// <method>FEFO.AsOf.Refresh</method> rebuilds this cube whenever the effective as-of date or the stock has changed.
 /// Products show their names (the key stays the product id, which KPI filters use). The listing makes
 /// the cube usable by SCO issue KPIs, which need one.
 Class FEFO.Cube.LotExpiry Extends %DeepSee.CubeDefinition [ DependsOn = (FEFO.AsOf, FEFO.Core.Inventory) ]

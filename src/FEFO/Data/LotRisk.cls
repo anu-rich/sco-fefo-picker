@@ -80,7 +80,6 @@ ClassMethod Refresh(risk As %DynamicObject = "") As %Status
 			if '$data(seen(rs.%Get("LotId"))) $$$ThrowOnError(..%DeleteId(rs.%Get("ID")))
 		}
 		$$$ThrowOnError(##class(FEFO.Setup).BuildCube("FEFOLotRisk"))
-		try { do ##class(%DeepSee.Utils).%KillCache("FEFOLotRisk") } catch {}
 	} catch ex {
 		set sc = ex.AsStatus()
 	}

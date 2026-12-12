@@ -248,7 +248,8 @@ a parameter named `id`, the demo login in its curl commands) come from this modu
 - `docker/Installer.cls`: the image build step; `docker/after-start.sh`: the start hook.
 - SCO issues: 98 for lots in stock (uid `FEFO-<lot>-<n>`) and 17 for lots on the way (uid
   `FEFO-IN-<despatch advice>-L<line>-<n>`); the description is the suggested action. The sync runs at every start, after every
-  change of the as-of date, after a despatch advice is received or removed, and every night.
+  change of the as-of date, after a despatch advice is received or removed, and every night. It brings both cubes in line too, so
+  the KPI values and the dashboard agree with the issues at once.
 
 <img src="dashboard.png" alt="IRIS BI dashboard FEFO/Expiry at risk: units by expiry status, product and days left; units at risk by reason and product" width="860">
 
@@ -308,7 +309,7 @@ registered with IPM, and the IPM unit test (`FEFO.Test.IPMTest`) fails.
 ## The tests
 
 - The ObjectScript `%UnitTest` classes in `tests/FEFO/Test/` run inside the container: the as-of rules, the dataset and its
-  checksums, the cube against SQL, the next lot and pick plans, the contract checks and the generated API, the documentation and
+  checksums, the cube against SQL and after a change of the stock, the next lot and pick plans, the contract checks and the generated API, the documentation and
   checks of a second API built on the same base class, the UBL reader, the goods-in check and the suppliers, today's answers, the
   simulation, the SCO issues, IPM, and one run of SCO's per-minute task chain (`SC.Tasks.MasterTask`) that must finish without an
   error.
@@ -317,6 +318,9 @@ registered with IPM, and the IPM unit test (`FEFO.Test.IPMTest`) fails.
   lot on 4 dates under 3 shelf-life rules, 28 pick plans, the simulation on 5 what-ifs, every lot and despatch advice, every
   supplier for 3 combinations of date and rule, and today's answers on 4 dates. 25 answers (19 of the 23 operations) and 8 error
   answers are also checked against the schemas of the contract.
+- `test_z_at_once.py` changes things and puts them back: a new as-of date, a despatch advice removed and received again, a lot
+  that leaves the stock and whose issue is closed. It reads five KPIs and two pivots of the dashboard before each change and right
+  after it, because IRIS BI answers a question it has answered before from its result cache.
 - Some need no server: the oracles, the simulation model (against the oracle on 66 what-ifs), the dataset mapping, the despatch
   advice generator (the documents are exactly what it writes, and every unit of every shipment line in transit is in one), and the
   figures and links of the README.
@@ -408,6 +412,6 @@ tests/py/              Python tests, the oracles, the HTTP and contract helpers
 - No third-party JavaScript, CSS or fonts: the pages, the API console and the logo are plain HTML, CSS, JavaScript and SVG made for
   this repository. The pictures in `docs/` show the pages in the Inter font of the CI runner (SIL Open Font License).
 - Everything else in this repository was written for it, apart from the files listed above.
-- SCO is used through its REST APIs, its data model tables (SC_Data), its cube `SupplyShipmentCube` and two of its task classes:
-  `SC.Core.Tasks.BuildCubes`, run once by the install step to build SCO's cubes, and `SC.Tasks.MasterTask`, run once by a unit test;
-  these task classes are not part of SCO's public documentation.
+- SCO is used through its REST APIs, its data model tables (SC_Data), its cube `SupplyShipmentCube` and three of its task classes:
+  `SC.Core.Tasks.BuildCubes`, run once by the install step to build SCO's cubes, and `SC.Tasks.MasterTask` and
+  `SC.Core.Tasks.SynchCube`, run once each by a unit test; these task classes are not part of SCO's public documentation.
