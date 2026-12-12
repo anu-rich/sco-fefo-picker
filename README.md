@@ -8,7 +8,7 @@ take next.
 ![IPM 1.2.0](https://img.shields.io/badge/IPM-1.2.0-blue) ![MIT](https://img.shields.io/badge/licence-MIT-green)
 
 **[Online demo](https://fefo-picker.developer.iris-cloud.app/)** (no login) ·
-[Video](https://youtu.be/ZNR-mIFSY28) · [For judges](#for-judges-three-minutes) · [Install](#install) · [Bonus table](#bonus-table) ·
+[Video](https://youtu.be/8s7KGfDv_Ew) · [For judges](#for-judges-three-minutes) · [Install](#install) · [Bonus table](#bonus-table) ·
 [How this was built](#how-this-was-built) · [Open Exchange](https://openexchange.intersystems.com/package/FEFO-Picker)
 
 <img src="docs/home.png" alt="Home page: refuse 17 lots at the dock, pull 8 expired lots, ship or promote 2 lots by tomorrow, order Dark Chocolate Santas" width="860">
@@ -182,7 +182,7 @@ The contest's template; + marks a claimed bonus.
 | Complete the Survey | answered for this project on 2026-12-09 | + |
 | First Article on Developer Community |  |  |
 | Second Article on Developer Community |  |  |
-| Video | [Sam's Monday morning](https://youtu.be/ZNR-mIFSY28), 2:52, recorded automatically from the running application, captions instead of a voice | + |
+| Video | [Sam's Monday morning](https://youtu.be/8s7KGfDv_Ew), 2:46, recorded automatically from the running application, captions instead of a voice | + |
 
 Total: 23 points (dataset 3, Embedded Python 3, Docker 2, IPM 2, demo 2, community idea 4, bugs 3, survey 1, video 3).
 
