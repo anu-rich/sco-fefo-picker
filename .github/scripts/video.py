@@ -149,7 +149,7 @@ with sync_playwright() as p:
     click(page, '#issue-box [data-close]')
     say(page, 'Whom to call? Cocoa Ridge Chocolatiers: 8 of its 20 trucks are past the date it promised.')
     scroll_to(page, 'h2:has-text("Suppliers")')
-    point(page, '#suppliers tr:has-text("Cocoa Ridge") td:nth-child(6)')
+    point(page, '#suppliers tr:has-text("Cocoa Ridge") td:nth-child(3)')
     time.sleep(7)
     click(page, '#suppliers button:has-text("Cocoa Ridge")')
     page.wait_for_timeout(1200)

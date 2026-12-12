@@ -110,8 +110,8 @@
   }
 
   function supplierCells(s) {
-    return '<td class="num">' + share(s.onTime, s.deliveries) + '</td><td class="num">' + num(s.onTime) + ' of ' + num(s.deliveries) + '</td><td class="num">' + num(s.shipmentsInTransit) +
-      '</td><td class="num">' + num(s.overdueShipments) + '</td><td class="num">' + num(s.pastPromisedShipments) + '</td><td class="num">' + num(s.refusedLots) + '</td><td class="num">' + num(s.refusedUnits) + '</td><td class="num">' + amount(s.refusedValue, s.currency) + '</td>';
+    return [num(s.shipmentsInTransit), num(s.pastPromisedShipments), num(s.overdueShipments), num(s.refusedLots), num(s.refusedUnits), amount(s.refusedValue, s.currency),
+      share(s.onTime, s.deliveries), num(s.onTime) + ' of ' + num(s.deliveries)].map((cell) => '<td class="num">' + cell + '</td>').join('');
   }
 
   function showSuppliers() {

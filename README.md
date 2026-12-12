@@ -125,7 +125,7 @@ The contest's data is a snapshot of Friday, December 11, 2026. Every figure here
 
 <img src="docs/goods-in.png" alt="Goods in: 17 lots to refuse at the dock, 110 shipments on the way, 48 past their ETA and 22 past the promised date; each lot with its truck, value, days left on arrival and SCO issue" width="860">
 
-<img src="docs/suppliers.png" alt="Suppliers: on time against the promised date, trucks past their ETA and past the promised date, lots to refuse with their value" width="860">
+<img src="docs/suppliers.png" alt="Suppliers: trucks past the promised date and past their ETA, lots to refuse with their value, deliveries on time against the promised date" width="860">
 
 | The handheld picker | A gift basket | Expiry at risk |
 |:---:|:---:|:---:|

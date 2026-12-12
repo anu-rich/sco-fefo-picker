@@ -58,14 +58,14 @@
 
     <h2>Suppliers: whom to call</h2>
     <div class="table-wrap"><table class="wide names">
-      <thead><tr><th>Supplier</th><th class="num">On time (promised date)</th><th class="num">Deliveries</th><th class="num">On the way</th><th class="num">Past ETA</th><th class="num">Past the promised date</th><th class="num">Lots to refuse</th><th class="num">Units</th><th class="num value">Value</th></tr></thead>
+      <thead><tr><th>Supplier</th><th class="num">On the way</th><th class="num">Past the promised date</th><th class="num">Past ETA</th><th class="num">Lots to refuse</th><th class="num">Units</th><th class="num value">Value</th><th class="num">On time (promised date)</th><th class="num">Deliveries</th></tr></thead>
       <tbody id="suppliers"><tr><td colspan="9">Loading...</td></tr></tbody>
       <tfoot id="suppliers-total"></tfoot>
     </table></div>
-    <p class="hint">Press a name: the page shows only that supplier's trucks and lots, and writes the message to send. Past ETA: the truck
-      is not here on the day it was expected, but the supplier may still keep its word. Past the promised date: it has not. On
-      time: delivered at most 8 hours after the promised time, the limit of SCO's own shipment cube; the late share is also an
-      SCO Business KPI, <a href="/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier">FEFOSupplierLatePromisedPct</a>
+    <p class="hint">Press a name: the page shows only that supplier's trucks and lots, and writes the message to send. Past the promised
+      date: the supplier has not kept its word. Past ETA: the truck is not here on the day it was expected, but the promise may
+      still hold. On time: delivered at most 8 hours after the promised time, the limit of SCO's own shipment cube; the late share
+      is also an SCO Business KPI, <a href="/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier">FEFOSupplierLatePromisedPct</a>
       (SCO rounds it up to a whole percent).</p>
 
     <h2>Check a delivery note</h2>
