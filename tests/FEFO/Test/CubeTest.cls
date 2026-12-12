@@ -37,8 +37,8 @@ ClassMethod UnitsAtRisk() As %Numeric
 	quit +mdx.%GetOrdinalValue()
 }
 
-/// A lot leaves the stock: the next refresh sees it, and the one after that has nothing to do. In between, SCO's
-/// per-minute task keeps the cube in step, as it does SCO's own cubes.
+/// A lot leaves the stock: the next refresh sees it, and the one after that has nothing to do. (SCO's per-minute task
+/// synchronizes SCO's own cubes only.)
 Method TestTheCubeFollowsTheStock()
 {
 	set lot = "364c0237-587f-47e1-821e-b92595de7cc7", change = "UPDATE SC_Data.ProductInventory SET quantity = ? WHERE uid = ?"
@@ -50,15 +50,8 @@ Method TestTheCubeFollowsTheStock()
 	do $$$AssertStatusOK(##class(FEFO.AsOf).Refresh(0, .rebuilt))
 	do $$$AssertEquals(rebuilt, "", "nothing changed, nothing rebuilt")
 	do $$$AssertEquals(##class(%SQL.Statement).%ExecDirect(, change, 230, lot).%SQLCODE, 0)
-	for attempt = 1:1:12 {
-		set sc = ##class(SC.Core.Tasks.SynchCube).%New().OnTask()
-		if $$$ISOK(sc) || '($system.Status.GetErrorText(sc) [ "#20005") quit
-		hang 5
-	}
-	do $$$AssertStatusOK(sc, "SCO's task")
-	do $$$AssertEquals(..Expired(), 8, "SCO's per-minute task has picked the lot up")
 	do $$$AssertStatusOK(##class(FEFO.AsOf).Refresh(0))
-	do $$$AssertEquals(..Expired(), 8)
+	do $$$AssertEquals(..Expired(), 8, "the lot is back")
 }
 
 ClassMethod Expired() As %Integer

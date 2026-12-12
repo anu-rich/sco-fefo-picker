@@ -230,9 +230,9 @@ SCO's APIs and IRIS BI, and compares the answers with [`fefo_oracle.py`](tests/p
   included, so a correct address answered 404. The contract limits the length instead and looks the id up.
 - **A close that did nothing.** SCO's call to close an issue answers 415 unless it gets a JSON body, so issues stayed open after
   their lot was no longer at risk. An empty object is enough, and each close is now read back from SCO.
-- **A KPI that lagged behind.** When a lot left the stock, its issue was closed, but SCO's KPI of expired units still counted it:
-  only one of the two cubes was rebuilt. Now both are, and a test reads five KPIs and two of the dashboard's pivots before and right
-  after a change.
+- **A KPI that lagged behind.** When a lot left the stock, its issue was closed, but the KPI of expired units still counted it: the
+  sync rebuilt only one of the two cubes. Now it rebuilds both, and a test reads five KPIs and two of the dashboard's pivots
+  before and right after a change.
 
 ## Troubleshooting
 

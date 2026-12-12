@@ -249,7 +249,9 @@ a parameter named `id`, the demo login in its curl commands) come from this modu
 - SCO issues: 98 for lots in stock (uid `FEFO-<lot>-<n>`) and 17 for lots on the way (uid
   `FEFO-IN-<despatch advice>-L<line>-<n>`); the description is the suggested action. The sync runs at every start, after every
   change of the as-of date, after a despatch advice is received or removed, and every night. It brings both cubes in line too, so
-  the KPI values and the dashboard agree with the issues at once.
+  the KPI values and the dashboard agree with the issues at once. SCO's own per-minute task synchronizes SCO's cubes only: after
+  another change of the stock, the pages show it at once, the KPIs and the dashboard with the next sync
+  (`POST /fefo/api/v1/expiry-risk/issues` runs it).
 
 <img src="dashboard.png" alt="IRIS BI dashboard FEFO/Expiry at risk: units by expiry status, product and days left; units at risk by reason and product" width="860">
 
@@ -412,6 +414,6 @@ tests/py/              Python tests, the oracles, the HTTP and contract helpers
 - No third-party JavaScript, CSS or fonts: the pages, the API console and the logo are plain HTML, CSS, JavaScript and SVG made for
   this repository. The pictures in `docs/` show the pages in the Inter font of the CI runner (SIL Open Font License).
 - Everything else in this repository was written for it, apart from the files listed above.
-- SCO is used through its REST APIs, its data model tables (SC_Data), its cube `SupplyShipmentCube` and three of its task classes:
-  `SC.Core.Tasks.BuildCubes`, run once by the install step to build SCO's cubes, and `SC.Tasks.MasterTask` and
-  `SC.Core.Tasks.SynchCube`, run once each by a unit test; these task classes are not part of SCO's public documentation.
+- SCO is used through its REST APIs, its data model tables (SC_Data), its cube `SupplyShipmentCube` and two of its task classes:
+  `SC.Core.Tasks.BuildCubes`, run once by the install step to build SCO's cubes, and `SC.Tasks.MasterTask`, run once by a unit test;
+  these task classes are not part of SCO's public documentation.
