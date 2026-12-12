@@ -93,11 +93,12 @@ const FEFO = (() => {
     if (!box) {
       box = document.createElement('dialog');
       box.id = 'issue-box';
+      box.setAttribute('aria-label', 'SCO issue');
       document.body.appendChild(box);
       box.addEventListener('click', (event) => { if (event.target === box || event.target.closest('[data-close]')) box.close(); });
     }
     const shell = (body) => {
-      box.innerHTML = '<h2>SCO issue</h2>' + body + '<p class="inline"><a href="' + html(issueUrl(uid)) + '">The record in SCO\'s Data API (JSON)</a>' +
+      box.innerHTML = '<h2>SCO issue</h2>' + body + '<p class="inline middle"><a href="' + html(issueUrl(uid)) + '">The record in SCO\'s Data API (JSON)</a>' +
         '<button type="button" class="secondary" data-close>Close</button></p>';
     };
     shell('<p class="hint">Reading it from Supply Chain Orchestrator...</p>');

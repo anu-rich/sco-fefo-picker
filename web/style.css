@@ -88,6 +88,7 @@ button { border: 0; border-radius: 10px; padding: 0.65rem 1rem; background: var(
 button.secondary { background: var(--chip); color: var(--fg); }
 button[disabled] { opacity: 0.6; cursor: default; }
 .inline { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
+.inline.middle { align-items: center; }
 .inline > * { flex: 1 1 8rem; }
 .inline > .narrow { flex: 0 1 8rem; max-width: 8rem; }
 .inline > button { flex: 0 0 auto; }
@@ -139,7 +140,7 @@ dialog .issue-text { font-size: 1.1rem; font-weight: 600; }
 dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0 0 1rem; }
 dialog dt { color: var(--muted); }
 dialog dd { margin: 0; overflow-wrap: anywhere; }
-dialog .inline { align-items: center; margin-bottom: 0; }
+dialog .inline { margin-bottom: 0; }
 
 /* API console */
 .op { border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin: 0 0 0.5rem; }

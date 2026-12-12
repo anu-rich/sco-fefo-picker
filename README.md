@@ -232,7 +232,6 @@ SCO's APIs and IRIS BI, and compares the answers with [`fefo_oracle.py`](tests/p
 | `unknown flag: --wait` | Compose is older than 2.1.1. Update it, or leave `--wait` out and wait until `docker compose ps` says `healthy`. |
 | `container ... is unhealthy` | `docker compose exec sco cat /tmp/fefo-after-start.log` shows the step that failed. |
 | `Contest dataset download failed` | The build needs raw.githubusercontent.com; the message names the file and the reason. |
-| `/bin/sh^M` on Windows | Line endings: `git config --global core.autocrlf false`, then clone again. |
 
 [More](docs/REFERENCE.md#more-troubleshooting).
 

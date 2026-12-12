@@ -42,7 +42,7 @@ ClassMethod Refuse(asOf As %String, minDays As %Integer) As %DynamicObject
 	}
 	if 'answer.lots {
 		set answer.title = "No lot to refuse at the dock"
-		set answer.detail = "Every lot on the "_..Count(shipments, "shipment")_" on the way arrives with more than "_minDays_" days left."
+		set answer.detail = $select(shipments:"Every lot on the "_..Count(shipments, "shipment")_" on the way arrives with more than "_minDays_" days left.", 1:"No delivery note of a shipment on the way has been received.")
 		quit answer
 	}
 	set answer.title = "Refuse "_..Count(answer.lots, "lot")_" at the dock"

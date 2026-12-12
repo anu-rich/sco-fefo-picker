@@ -334,6 +334,7 @@ The tests download the contest dataset into `data/contest/` the first time (same
 | No SCO issues | `GET /fefo/api/v1/health` shows the last issue syncs; `POST /fefo/api/v1/expiry-risk/issues` runs them again. |
 | `POST /despatch-advices` answers 415 | Send the document with `Content-Type: application/xml` (or `text/xml`). |
 | The BI portal answers 403 | Analytics is off on `/csp/sc`; the install step turns it on. Rebuild: `docker compose up -d --build --wait`. |
+| Windows: `/bin/sh^M` or similar errors | The files were checked out with CRLF line endings. `.gitattributes` prevents this for new clones; otherwise run `git config --global core.autocrlf false` and clone again. |
 | Start from scratch | `docker compose down`, then `docker compose up -d --build --wait`. |
 
 ## SCO's own REST classes

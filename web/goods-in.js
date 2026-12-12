@@ -46,7 +46,7 @@
   function showSummary(s, incoming) {
     const value = money(s.refusedValue, s.currency);
     $('s-refuse').textContent = num(s.refusedLots);
-    $('s-refuse-note').textContent = count(s.refusedUnits, 'unit') + (value ? ', ' + value + ' at purchase price' : '') + '; each lot is an open SCO issue';
+    $('s-refuse-note').textContent = count(s.refusedUnits, 'unit') + (value ? ', ' + value + ' at purchase price' : '') + (rule() ? '' : '; each lot is an open SCO issue');
     $('s-shipments').textContent = num(s.shipmentsInTransit);
     $('s-shipments-note').textContent = num(s.overdueShipments) + ' overdue; ' + count(s.units, 'unit') + ' in ' + count(s.lots, 'lot');
     $('s-accept').textContent = num(s.acceptedLots);
@@ -60,13 +60,15 @@
     $('message').hidden = !$('supplier').value || !lots.length;
     if ($('message').hidden) return;
     const [first] = lots[0];
+    const area = $('message-text');
     $('message-title').textContent = 'Message to ' + first.supplier.name;
-    $('message-text').value = first.supplier.name + ',\n\nwe will refuse ' + (lots.length === 1 ? 'this lot' : 'these ' + lots.length + ' lots') + ' at the dock of ' +
+    area.value = first.supplier.name + ',\n\nwe will refuse ' + (lots.length === 1 ? 'this lot' : 'these ' + lots.length + ' lots') + ' at the dock of ' +
       (first.site.name || first.site.id) + '. Our stores need more than ' + count(advices.minShelfLifeDays, 'day') + ' of shelf life when the truck arrives.\n\n' +
-      lots.map(([a, l]) => '- Lot ' + l.lotNumber + ', ' + l.name + ', ' + count(l.quantity, 'unit') + ': expires ' + day(l.expiryDate) + ', ' + count(l.daysLeftAtArrival, 'day') + ' left on arrival ' +
-        day(a.expectedArrival) + (a.overdueDays > 0 ? ' (due ' + day(a.estimatedArrival) + ')' : '') + ', delivery note ' + a.id).join('\n') +
+      lots.map(([a, l]) => '- Lot ' + l.lotNumber + ', ' + l.name + ', ' + count(l.quantity, 'unit') + ', expires ' + day(l.expiryDate) + ': ' + count(l.daysLeftAtArrival, 'day') + ' left on arrival ' +
+        day(a.expectedArrival) + (a.overdueDays > 0 ? ' (due ' + day(a.estimatedArrival) + ')' : '') + '. Delivery note ' + a.id + '.').join('\n') +
       '\n\nPlease tell us what should happen to ' + (lots.length === 1 ? 'it' : 'them') + ', and when you can send later lots.';
-    $('message-text').rows = lots.length + 8;
+    area.style.height = 'auto';
+    area.style.height = area.scrollHeight + 4 + 'px';
   }
 
   function showRefused() {
