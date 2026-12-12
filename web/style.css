@@ -134,8 +134,6 @@ details { margin: 0.5rem 0; } summary { cursor: pointer; color: var(--accent); }
   .cards tfoot tr, .cards tbody:last-child tr:last-child { border-bottom: 0; }
   .cards td { padding: 0; border: 0; text-align: left; }
   .cards tbody tr > .mono { font-weight: 700; }
-  .cards br { display: none; }
-  .cards .nowrap > .sev { margin-left: 0.35rem; }
 
   /* lot, units | product, days left | supplier, expires | arrives, issue */
   #refuse td:nth-child(3) { order: 1; }

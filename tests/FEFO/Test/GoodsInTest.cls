@@ -106,6 +106,13 @@ Method TestTheEtaIsNotThePromise()
 	do $$$AssertEquals(check.estimatedArrival_"|"_check.promisedDelivery_"|"_check.overdueDays_"|"_check.daysPastPromised, "2026-12-06|2026-12-12|5|0")
 	set check = ##class(FEFO.Inbound.GoodsIn).Get("DA-20261203-8a70ac11", "2026-12-14", 21)
 	do $$$AssertEquals(check.overdueDays_"|"_check.daysPastPromised, "8|2")
+	// a document without the promised date: SCO's committed arrival counts
+	set text = ##class(FEFO.Inbound.GoodsIn).Document("DA-20261203-8a70ac11").Read(100000), tag = "cac:PromisedDeliveryPeriod>"
+	set advice = ##class(FEFO.Inbound.UBL).Parse($piece(text, "<"_tag, 1)_$piece(text, "</"_tag, 2), .problems)
+	do $$$AssertTrue($isobject(advice), problems.%ToJSON())
+	quit:'$isobject(advice)
+	set check = ##class(FEFO.Inbound.GoodsIn).Check(advice, "2026-12-14", 21)
+	do $$$AssertEquals(advice.promisedDelivery_"|"_check.promisedDelivery_"|"_check.daysPastPromised, "|2026-12-12|2")
 }
 
 /// Store, store again, replace and remove, without touching the documents of the dataset.
