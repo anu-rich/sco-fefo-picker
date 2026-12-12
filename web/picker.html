@@ -5,22 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b5cad">
   <title>FEFO Picker: pick</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="row">
-      <h1>Pick</h1>
-      <span class="chip" id="asof">as of ...</span>
+      <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">FEFO Picker</a>
       <nav aria-label="Pages">
-        <a href="index.html">Home</a>
+        <a href="index.html">Today</a>
+        <a href="goods-in.html">Goods in</a>
         <a href="picker.html" aria-current="page">Picker</a>
         <a href="risk.html">Expiry at risk</a>
-        <a href="goods-in.html">Goods in</a>
+        <a href="api.html">API</a>
       </nav>
+      <span class="chip" id="asof">as of ...</span>
     </div>
   </header>
   <main class="narrow">
+    <h1>Which lot do I take?</h1>
     <form id="form" class="stack card" autocomplete="off">
       <div>
         <label for="product">Product</label>

@@ -27,6 +27,18 @@ Method TestButterSugarCookiesNextLot()
 	}
 }
 
+/// Candy Canes: the next lot expires in January 2028, so the instruction names the year.
+Method TestFarDatesHaveTheirYear()
+{
+	set n = ##class(FEFO.Core.Inventory).Lots("PART001", ..#ASOF, 21, "", .lots), first = ""
+	for i = 1:1:n { if lots(i).pickable { set first = lots(i) quit } }
+	do $$$AssertEquals(first.expirationDate_"|"_first.daysLeft, "2028-01-14|399")
+	do $$$AssertEquals(##class(FEFO.Core.Text).Instruction("", first.lot, first.expirationDate, first.daysLeft), "Take from lot "_first.lot_" (expires Jan 14, 2028, 399 days left)")
+	do $$$AssertEquals(##class(FEFO.Core.Text).ShortDate("2027-10-07", 300), "Oct 7", "300 days away: no year")
+	do $$$AssertEquals(##class(FEFO.Core.Text).ShortDate("2027-10-08", 301), "Oct 8, 2027", "301 days away: with the year")
+	do $$$AssertEquals(##class(FEFO.Core.Text).ShortDate("2025-12-11", -365), "Dec 11, 2025", "long past: with the year")
+}
+
 /// FEFO order: expiration ascending across all lots of every part.
 Method TestFefoOrder()
 {

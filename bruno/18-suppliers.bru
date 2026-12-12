@@ -1,0 +1,28 @@
+meta {
+  name: Suppliers - on time, overdue, lots to refuse
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/suppliers
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("Suppliers - on time, overdue, lots to refuse", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().summary.onTime).to.equal(994);
+    expect(res.getBody().items[0].name).to.equal("Ribbon & Box Packaging");
+  });
+}
+
+docs {
+  Deliveries against the promised date, overdue shipments and the lots to refuse with their value, per supplier.
+}

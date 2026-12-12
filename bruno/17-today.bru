@@ -1,0 +1,28 @@
+meta {
+  name: What to do today - the four answers of the home page
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/fefo/api/v1/today
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("What to do today - the four answers of the home page", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().answers.map((a) => a.id)).to.eql(["refuse", "pull", "lastDays", "order"]);
+    expect(res.getBody().answers[0].title).to.equal("Refuse 17 lots at the dock");
+  });
+}
+
+docs {
+  Refuse at the dock, pull from the shelf, ship before the last pick day, order: one instruction and its figures each.
+}

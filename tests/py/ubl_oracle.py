@@ -7,7 +7,9 @@ Rules, as the README states them:
   that date has passed (an overdue shipment can come any time now);
 * days left at arrival = expiry date - expected arrival, in calendar days;
 * a lot is refused when it has the minimum shelf life (21 days) or fewer left at arrival, because no store
-  shipment could take it; every other lot is accepted and becomes incoming supply on its arrival day.
+  shipment could take it; every other lot is accepted and becomes incoming supply on its arrival day;
+* a lot's value is its quantity times value / quantity of its purchase order line;
+* a delivery is late when it arrived more than 8 hours after the date the supplier promised (CommittedDeliveryDate).
 """
 import datetime
 import os
@@ -22,6 +24,7 @@ NS = {
     'cbc': 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2',
 }
 MIN_SHELF_LIFE_DAYS = 21
+TOLERANCE = datetime.timedelta(hours=8)
 
 
 def _text(node, path):
@@ -75,10 +78,18 @@ def in_transit_shipments():
     return {r['ID'] for r in fefo_oracle._rows('supplyShipments.csv') if not r['DeliveryDate'].strip()}
 
 
+def prices():
+    """{(purchase order id, line number): (price per unit, currency)}"""
+    return {(r['OrderId'], r['lineNumber']): (float(r['Value']) / float(r['Quantity']), r['Currency'])
+            for r in fefo_oracle._rows('purchaseOrderLines.csv')}
+
+
 def check(as_of, min_days=MIN_SHELF_LIFE_DAYS):
-    """[(advice, [lot with arrival, daysLeftAtArrival, verdict])] for the advices of shipments in transit."""
+    """[(advice, [lot with arrival, daysLeftAtArrival, verdict, value, currency])] for the advices of shipments in
+    transit."""
     day = datetime.date.fromisoformat(as_of)
     open_shipments = in_transit_shipments()
+    price = prices()
     out = []
     for advice in advices():
         if advice['shipmentId'] not in open_shipments:
@@ -87,8 +98,10 @@ def check(as_of, min_days=MIN_SHELF_LIFE_DAYS):
         lots = []
         for line in advice['lines']:
             left = (line['expiryDate'] - arrival).days
+            unit_price, currency = price[(line['orderId'], line['orderLineId'])]
             lots.append(dict(line, arrival=arrival, daysLeftAtArrival=left,
                              verdict='refuse' if left <= min_days else 'accept',
+                             value=round(unit_price * line['quantity'], 2), currency=currency,
                              key='{}/{}'.format(advice['id'], line['lineId'])))
         out.append((advice, lots))
     return out
@@ -105,3 +118,29 @@ def refused(as_of, min_days=MIN_SHELF_LIFE_DAYS):
     """{lot key: lot} of the refused lots."""
     return {lot['key']: dict(lot, shipmentId=advice['shipmentId'], adviceId=advice['id'])
             for advice, lots in check(as_of, min_days) for lot in lots if lot['verdict'] == 'refuse'}
+
+
+def suppliers(as_of, min_days=MIN_SHELF_LIFE_DAYS):
+    """{supplier id: figures} for every supplier, and under None the same for all of them together."""
+    names = {r['ID']: r['Name'] for r in fefo_oracle._rows('suppliers.csv')}
+    fields = ('deliveries', 'onTime', 'late', 'shipmentsInTransit', 'overdueShipments', 'refusedLots', 'refusedUnits', 'refusedValue')
+    out = {key: dict.fromkeys(fields, 0) for key in [None, *names]}
+    for key, name in names.items():
+        out[key]['name'] = name
+    for r in fefo_oracle._rows('supplyShipments.csv'):
+        if not r['DeliveryDate'].strip():
+            continue
+        late = (datetime.datetime.fromisoformat(r['DeliveryDate']) - datetime.datetime.fromisoformat(r['CommittedDeliveryDate'])) > TOLERANCE
+        for row in (out[None], out[r['SupplierId']]):
+            row['deliveries'] += 1
+            row['late' if late else 'onTime'] += 1
+    day = datetime.date.fromisoformat(as_of)
+    for advice, lots in check(as_of, min_days):
+        refused_lots = [lot for lot in lots if lot['verdict'] == 'refuse']
+        for row in (out[None], out[advice['supplierId']]):
+            row['shipmentsInTransit'] += 1
+            row['overdueShipments'] += advice['estimatedArrival'] < day
+            row['refusedLots'] += len(refused_lots)
+            row['refusedUnits'] += sum(lot['quantity'] for lot in refused_lots)
+            row['refusedValue'] = round(row['refusedValue'] + sum(lot['value'] for lot in refused_lots), 2)
+    return out

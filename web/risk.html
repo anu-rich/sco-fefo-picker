@@ -4,35 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FEFO Picker: expiry at risk</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="row">
-      <h1>Expiry at risk</h1>
-      <span class="chip" id="asof">as of ...</span>
+      <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">FEFO Picker</a>
       <nav aria-label="Pages">
-        <a href="index.html">Home</a>
+        <a href="index.html">Today</a>
+        <a href="goods-in.html">Goods in</a>
         <a href="picker.html">Picker</a>
         <a href="risk.html" aria-current="page">Expiry at risk</a>
-        <a href="goods-in.html">Goods in</a>
-        <a href="api.html">API console</a>
+        <a href="api.html">API</a>
       </nav>
+      <span class="chip" id="asof">as of ...</span>
     </div>
   </header>
   <main>
-    <p class="lead">Lots that will not be used before they expire: the basket demand plan is exploded through the
-      BOM and picked day by day, oldest expiry first, never a lot inside the shipping window; the lots on the way
-      (the accepted lots of the suppliers' despatch advices) count from the day they arrive. Each lot at risk is an
-      open SCO issue with the action below as its description.</p>
+    <h1>Which lots will we lose?</h1>
+    <p class="lead">The demand plan for the gift baskets is played forward day by day over the stock and the trucks on the
+      way, oldest lot first. What is left when a lot gets too old to ship is at risk. Each lot at risk is an open SCO
+      issue with the suggested action.</p>
     <p id="error" class="error" role="alert" hidden></p>
 
     <section class="tiles" aria-label="Summary">
-      <div class="tile bad"><div class="label">Units at risk</div><div class="value" id="s-units">...</div><div class="note" id="s-units-note"></div></div>
-      <div class="tile bad"><div class="label">Expired</div><div class="value" id="s-expired">...</div><div class="note">write off</div></div>
-      <div class="tile warn"><div class="label">Too soon to ship</div><div class="value" id="s-soon">...</div><div class="note">markdown, outlet or donate</div></div>
-      <div class="tile warn"><div class="label">Fine today, unused in time</div><div class="value" id="s-later">...</div><div class="note">promote the baskets that use them</div></div>
-      <div class="tile"><div class="label">Demand that stock and lots on the way cannot cover</div><div class="value" id="s-short">...</div><div class="note" id="s-short-note"></div></div>
+      <div class="tile bad"><div class="value" id="s-units">...</div><div class="label">of units at risk</div><div class="note" id="s-units-note"></div></div>
+      <div class="tile bad"><div class="value" id="s-expired">...</div><div class="label">units expired</div><div class="note">write off</div></div>
+      <div class="tile warn"><div class="value" id="s-soon">...</div><div class="label">units too old to ship</div><div class="note">markdown, outlet or donate</div></div>
+      <div class="tile warn"><div class="value" id="s-later">...</div><div class="label">units fine today, not used in time</div><div class="note">promote the baskets that use them</div></div>
+      <div class="tile"><div class="value" id="s-short">...</div><div class="label">units the plan will miss</div><div class="note" id="s-short-note"></div></div>
     </section>
 
     <form id="whatif" class="card inline" aria-label="What if">
@@ -43,7 +44,7 @@
       <div><label for="incoming">Lots on the way</label>
         <select id="incoming"><option value="true" selected>counted</option><option value="false">left out</option></select></div>
       <div><label for="reason">Show</label>
-        <select id="reason"><option value="">every reason</option><option value="expired">expired</option><option value="tooSoonToShip">too soon to ship</option><option value="notUsedInTime">fine today, unused in time</option></select></div>
+        <select id="reason"><option value="">every reason</option><option value="expired">expired</option><option value="tooSoonToShip">too old to ship</option><option value="notUsedInTime">fine today, not used in time</option></select></div>
       <button type="submit">Simulate</button>
       <button type="button" id="sync" class="secondary">Sync SCO issues</button>
     </form>
@@ -56,7 +57,7 @@
     </table></div>
     <p><button type="button" id="more" class="secondary" hidden>Show more</button> <span class="hint" id="count"></span></p>
 
-    <h2>Per part</h2>
+    <h2 id="parts">Per part: what runs short, and when</h2>
     <div class="table-wrap"><table>
       <thead><tr><th>Part</th><th class="num">Demand</th><th class="num">Used</th><th class="num">Short</th><th>Runs short</th><th class="num">At risk</th><th class="num">Pickable now</th><th class="num">On the way</th><th>First arrives</th><th class="num">Reorder point</th></tr></thead>
       <tbody id="products"><tr><td colspan="10">Loading...</td></tr></tbody>

@@ -159,6 +159,11 @@ class ModelTest(unittest.TestCase):
         self.assertEqual((lot['lastPickDate'], lot['usedByPlan'], lot['reason'], lot['atRisk']), ('2027-01-08', 7, 'notUsedInTime', 43))
         self.assertEqual(result['summary']['lotsInStock'], 0, 'incoming lots are not stock')
 
+    def test_a_date_more_than_300_days_away_has_its_year(self):
+        lot = {'id': '12345678-aaaa', 'name': 'Fruit cake', 'daysLeft': -400, 'expiry': fefo_risk._date('2025-11-06'), 'lastPick': None}
+        text = fefo_risk.advise(lot, 'expired', 5, fefo_risk._date('2026-12-11'), [])[2]
+        self.assertEqual(text, 'Lot 12345678 Fruit cake: 5 units expired Nov 6, 2025. Quarantine and write off.')
+
     def test_advice_is_short_even_for_long_names(self):
         lot = {'id': '12345678-aaaa', 'name': 'A very long product name that goes on and on (24 ct, family pack)',
                'daysLeft': 3, 'expiry': fefo_risk._date('2026-12-14'), 'lastPick': None}

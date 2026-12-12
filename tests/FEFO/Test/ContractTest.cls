@@ -18,7 +18,8 @@ Method TestDocumentAndImplementationMatch()
 			do $$$AssertTrue(##class(%Dictionary.CompiledMethod).%ExistsId("FEFO.API.disp||"_op.operationId), $zconvert(verb, "U")_" "_path_": the generated FEFO.API.disp routes "_op.operationId)
 		}
 	}
-	do $$$AssertEquals(operations, 20, "20 operations")
+	do $$$AssertEquals(operations, 22, "22 operations")
+	do $$$AssertEquals(doc.info.version, ##class(FEFO.Setup).#VERSION, "the contract and the module carry one version")
 }
 
 Method TestDispatchClassIsGeneratedWithTheContractChecks()

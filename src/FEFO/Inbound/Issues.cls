@@ -116,7 +116,7 @@ ClassMethod Description(check As %DynamicObject, lot As %DynamicObject, minDays 
 {
 	set arrival = ##class(FEFO.Core.Text).ShortDate(check.expectedArrival)
 	if lot.daysLeftAtArrival <= 0 {
-		set tail = "expires "_##class(FEFO.Core.Text).ShortDate(lot.expiryDate)_", by its arrival "_arrival_"."
+		set tail = "expires "_##class(FEFO.Core.Text).ShortDate(lot.expiryDate, lot.daysLeftAtArrival)_", by its arrival "_arrival_"."
 	} else {
 		set tail = lot.daysLeftAtArrival_" day"_$select(lot.daysLeftAtArrival = 1:"", 1:"s")_" left at arrival "_arrival_"; "_(minDays + 1)_" needed to ship."
 	}

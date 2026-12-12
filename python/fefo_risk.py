@@ -54,8 +54,10 @@ def _iso(day):
     return day.isoformat() if day else None
 
 
-def _month_day(day):
-    return '{} {}'.format(day.strftime('%b'), day.day)
+def _month_day(day, as_of_day):
+    """Jan 11, or Jan 14, 2028 for a day more than 300 days from the as-of date (as FEFO.Core.Text writes dates)."""
+    text = '{} {}'.format(day.strftime('%b'), day.day)
+    return '{}, {}'.format(text, day.year) if abs((day - as_of_day).days) > 300 else text
 
 
 def _units(value):
@@ -97,15 +99,15 @@ def advise(lot, reason, at_risk, as_of_day, kits):
     units = _units(at_risk)
     if reason == 'expired':
         severity, action = 1, 'writeOff'
-        tail = '{} units expired {}. Quarantine and write off.'.format(units, _month_day(lot['expiry']))
+        tail = '{} units expired {}. Quarantine and write off.'.format(units, _month_day(lot['expiry'], as_of_day))
     elif reason == 'tooSoonToShip':
         if lot['daysLeft'] <= 7:
             severity, action = 1, 'donate'
-            tail = '{} units expire {}. Donate or sell to staff now.'.format(units, _month_day(lot['expiry']))
+            tail = '{} units expire {}. Donate or sell to staff now.'.format(units, _month_day(lot['expiry'], as_of_day))
         else:
             severity, action = 2, 'markdown'
             tail = '{} units expire {}, too soon to ship. Sell at markdown or outlet.'.format(
-                units, _month_day(lot['expiry']))
+                units, _month_day(lot['expiry'], as_of_day))
     else:
         to_go = (lot['lastPick'] - as_of_day).days
         severity = 1 if to_go <= 2 else (2 if to_go <= 7 else 3)
@@ -115,7 +117,7 @@ def advise(lot, reason, at_risk, as_of_day, kits):
             how = 'Promote {} or sell elsewhere.'.format(who)
         else:
             how = 'Sell elsewhere or move it.'
-        tail = '{} units will not ship by {}. {}'.format(units, _month_day(lot['lastPick']), how)
+        tail = '{} units will not ship by {}. {}'.format(units, _month_day(lot['lastPick'], as_of_day), how)
     name = lot['name']
     short_name = name.split(' (')[0]
     for label in (name, short_name, short_name[:24].rstrip()):

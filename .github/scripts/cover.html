@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- docs/cover.png, 1280 x 640: the name, the one sentence, and a cut of the home page (home-cut.png, taken by
+     screenshots.py from the running application and put next to a copy of this file). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FEFO Picker cover</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { width: 1280px; height: 640px; overflow: hidden; position: relative; font-family: Inter, system-ui, sans-serif; color: #fff;
+      background: linear-gradient(120deg, #08284d 0%, #0b5cad 100%); }
+    .text { position: absolute; left: 64px; top: 64px; width: 560px; }
+    .name { display: flex; align-items: center; gap: 20px; font-size: 50px; font-weight: 700; letter-spacing: -0.02em; }
+    .name img { width: 72px; height: 72px; }
+    .say { margin-top: 52px; font-size: 52px; line-height: 1.14; font-weight: 700; letter-spacing: -0.025em; }
+    .say b { color: #ffb84d; font-weight: 700; }
+    .for { position: absolute; left: 64px; bottom: 52px; width: 520px; font-size: 23px; line-height: 1.35; color: #cfe0f3; }
+    .cut { position: absolute; left: 664px; top: 76px; width: 900px; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+    .cut img { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="text">
+    <div class="name"><img src="logo.svg" alt="">FEFO Picker</div>
+    <p class="say"><b>17 lots</b> on the road are too old to ship. Refuse them at the dock.</p>
+  </div>
+  <p class="for">First expired, first out for InterSystems Supply Chain Orchestrator</p>
+  <div class="cut"><img src="home-cut.png" alt=""></div>
+</body>
+</html>

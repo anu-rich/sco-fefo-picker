@@ -13,8 +13,11 @@ Include %occInclude
 /// <li>Late and early suppliers: days versus requested = expected arrival minus the requested delivery date.</li>
 /// <li>Each document is matched with SCO's supply shipment and its lines (supplier, product, quantity). A
 /// shipment that SCO shows as delivered, or does not know, does not count as incoming supply.</li>
+/// <li>The value of a lot is its quantity at the purchase price: value / quantity of the purchase order line it
+/// belongs to (SC_Data.PurchaseOrderLine). Without such a line it has no value.</li>
 /// </ul>
-/// <class>FEFO.Inbound.Issues</class> raises one SCO issue per refused lot.
+/// <class>FEFO.Inbound.Issues</class> raises one SCO issue per refused lot; <class>FEFO.Inbound.Suppliers</class>
+/// adds the lots up per supplier.
 Class FEFO.Inbound.GoodsIn
 {
 
@@ -175,7 +178,8 @@ ClassMethod Check(advice As %DynamicObject, asOf As %String = "", minDays As %St
 	do check.%Set("incoming", sco.found && 'sco.delivered, "boolean")
 
 	do ..ShipmentLines(advice.shipmentId, .shipped)
-	set lots = [], summary = {"lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0}
+	set lots = [], summary = {"lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0, "refusedValue":0}
+	do summary.%Set("currency", "", "null")
 	set standard = (asOf = ##class(FEFO.AsOf).Date()) && (minDays = ##class(FEFO.Core.Inventory).#MINSHELFLIFEDAYS)
 	set iter = advice.lines.%GetIterator()
 	while iter.%GetNext(.k, .line) {
@@ -203,13 +207,24 @@ ClassMethod Check(advice As %DynamicObject, asOf As %String = "", minDays As %St
 		} else {
 			do lot.%Set("issueUid", "", "null")
 		}
-		// SCO's shipment line for the same purchase order line
-		set key = line.orderId_"|"_(+line.orderLineId)
+		// SCO's shipment line for the same purchase order line, with the purchase price of that order line
+		set key = line.orderId_"|"_(+line.orderLineId), value = "", currency = ""
 		if '$data(shipped(key), scoLine) {
 			do warnings.%Push("Line "_line.lineId_": SCO's shipment has no line for order "_line.orderId_" line "_line.orderLineId)
 		} else {
 			if (product '= "") && ($zconvert($list(scoLine, 1), "U") '= $zconvert(product, "U")) do warnings.%Push("Line "_line.lineId_": SCO's order line is for "_$list(scoLine, 1)_", the document says "_product)
 			set sent(key) = $get(sent(key)) + line.quantity
+			if $list(scoLine, 3) '= "" set value = +$fnumber($list(scoLine, 3) * line.quantity, "", 2), currency = $list(scoLine, 4)
+		}
+		if value '= "" {
+			set lot.value = value
+		} else {
+			do lot.%Set("value", "", "null")
+		}
+		if currency '= "" {
+			set lot.currency = currency
+		} else {
+			do lot.%Set("currency", "", "null")
 		}
 		do lots.%Push(lot)
 		set summary.lots = summary.lots + 1, summary.units = summary.units + lot.quantity
@@ -217,6 +232,7 @@ ClassMethod Check(advice As %DynamicObject, asOf As %String = "", minDays As %St
 			set summary.acceptedLots = summary.acceptedLots + 1, summary.acceptedUnits = summary.acceptedUnits + lot.quantity
 		} else {
 			set summary.refusedLots = summary.refusedLots + 1, summary.refusedUnits = summary.refusedUnits + lot.quantity
+			do ..AddValue(summary, value, currency)
 		}
 	}
 	set key = ""
@@ -227,6 +243,15 @@ ClassMethod Check(advice As %DynamicObject, asOf As %String = "", minDays As %St
 	}
 	set check.summary = summary, check.lots = lots, check.warnings = warnings
 	quit check
+}
+
+/// Add the value of refused lots to the refusedValue of <var>totals</var>. totals.currency is the currency of that
+/// sum: null while nothing with a price has been added, "mixed" when the prices are in several currencies.
+ClassMethod AddValue(totals As %DynamicObject, value As %String, currency As %String)
+{
+	if (value = "") || (currency = "") quit
+	set totals.refusedValue = totals.refusedValue + value
+	set totals.currency = $select((totals.currency = "") || (totals.currency = currency):currency, 1:"mixed")
 }
 
 /// Every stored advice checked, in order of estimated arrival.
@@ -336,15 +361,20 @@ ClassMethod Shipment(uid As %String) As %DynamicObject
 	quit out
 }
 
-/// SCO's lines of a supply shipment: <var>lines</var>(purchase order id|line number) = $lb(product, quantity shipped).
+/// SCO's lines of a supply shipment: <var>lines</var>(purchase order id|line number) = $lb(product, quantity
+/// shipped, purchase price per unit, currency). The price is value / quantity of the purchase order line, or ""
+/// when SCO has no such line or no value for it.
 ClassMethod ShipmentLines(uid As %String, Output lines) [ Private ]
 {
 	kill lines
 	if uid = "" quit
-	set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT purchaseOrderId, purchaseOrderLineNumber, productId, quantityShipped FROM SC_Data.SupplyShipmentLine WHERE supplyShipmentId = ?", uid)
+	set sql = "SELECT l.purchaseOrderId, l.purchaseOrderLineNumber, l.productId, l.quantityShipped, p.""value"" AS lineValue, p.quantity AS lineQuantity, p.valueCurrency "_
+		"FROM SC_Data.SupplyShipmentLine l LEFT JOIN SC_Data.PurchaseOrderLine p ON p.uid = l.purchaseOrderLineId WHERE l.supplyShipmentId = ?"
+	set rs = ##class(%SQL.Statement).%ExecDirect(, sql, uid)
 	if rs.%SQLCODE < 0 $$$ThrowStatus($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message))
 	while rs.%Next() {
-		set lines(rs.%Get("purchaseOrderId")_"|"_(+rs.%Get("purchaseOrderLineNumber"))) = $listbuild(rs.%Get("productId"), +rs.%Get("quantityShipped"))
+		set price = $select((rs.%Get("lineValue") = "") || (rs.%Get("lineQuantity") <= 0):"", 1:rs.%Get("lineValue") / rs.%Get("lineQuantity"))
+		set lines(rs.%Get("purchaseOrderId")_"|"_(+rs.%Get("purchaseOrderLineNumber"))) = $listbuild(rs.%Get("productId"), +rs.%Get("quantityShipped"), price, rs.%Get("valueCurrency"))
 	}
 }
 

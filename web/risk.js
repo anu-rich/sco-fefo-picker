@@ -1,8 +1,9 @@
 // Expiry-at-risk page: GET /expiry-risk and /expiry-risk/products, what-if parameters, issue sync.
+// risk.html?reason=expired shows only those lots; risk.html#parts opens at the parts.
 'use strict';
 
 (() => {
-  const { api, num, pct, day, html, $, showError } = FEFO;
+  const { api, num, count, share, day, html, $, showError, issueLink } = FEFO;
   let nextOffset = null;
 
   function query(extra) {
@@ -16,20 +17,18 @@
   }
 
   function row(l) {
-    const issue = l.issueUid
-      ? '<a href="/api/SC/scdata/v1/issues/' + encodeURIComponent(l.issueUid) + '">' + html(l.issueUid) + '</a>' : '';
     return '<tr><td><span class="sev sev' + l.severity + '">' + l.severity + '</span></td>' +
       '<td class="mono">' + html(l.lot) + '</td><td>' + html(l.name) + '</td>' +
       '<td class="num">' + num(l.atRisk) + '</td><td class="nowrap">' + html(day(l.expirationDate)) + '</td>' +
       '<td class="nowrap">' + html(day(l.lastPickDate)) + '</td><td>' + html(l.suggestedAction.replace(/^Lot \S+ [^:]+: /, '')) + '</td>' +
-      '<td class="mono">' + issue + '</td></tr>';
+      '<td class="mono">' + issueLink(l.issueUid) + '</td></tr>';
   }
 
   async function loadLots(append) {
     const page = await api('expiry-risk' + query({ reason: $('reason').value, limit: 50, offset: append ? nextOffset : 0 }));
     const s = page.summary;
-    $('s-units').textContent = pct(s.unitsAtRiskPercent);
-    $('s-units-note').textContent = num(s.unitsAtRisk) + ' of ' + num(s.unitsInStock) + ' units, ' + s.lotsAtRisk + ' lots';
+    $('s-units').textContent = share(s.unitsAtRisk, s.unitsInStock);
+    $('s-units-note').textContent = num(s.unitsAtRisk) + ' of ' + num(s.unitsInStock) + ' units, ' + count(s.lotsAtRisk, 'lot');
     $('s-expired').textContent = num(s.byReason.expired.units);
     $('s-soon').textContent = num(s.byReason.tooSoonToShip.units);
     $('s-later').textContent = num(s.byReason.notUsedInTime.units);
@@ -81,6 +80,8 @@
     }
   });
 
+  const reason = new URLSearchParams(window.location.search).get('reason');
+  if (reason && [...$('reason').options].some((o) => o.value === reason)) $('reason').value = reason;
   FEFO.asOfChip();
-  refresh();
+  refresh().then(() => { if (window.location.hash === '#parts') $('parts').scrollIntoView(); });
 })();

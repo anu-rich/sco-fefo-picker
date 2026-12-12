@@ -26,6 +26,18 @@ ClassMethod %ReportRESTError(statusCode As %String, sc As %Status, exposeServerE
 	do ..%WriteResponse(##class(FEFO.API.Errors).Object(status, code, message))
 }
 
+// ---- Today ----
+
+/// GET /today: what to do today, the answers of the home page.
+ClassMethod getToday(asOf As %String) As %DynamicObject
+{
+	try {
+		return ##class(FEFO.Core.Today).Answers(..AsOf())
+	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
 // ---- Inventory ----
 
 /// GET /items
@@ -235,7 +247,8 @@ ClassMethod listDespatchAdvices(asOf As %String, minShelfLifeDays As %Integer, v
 		set asOf = ..AsOf(), minDays = ..MinDays(), which = ..Query("verdict", "any"), supplier = $zconvert(..Query("supplierId"), "U")
 		set checks = ##class(FEFO.Inbound.GoodsIn).List(asOf, minDays)
 		do ##class(FEFO.Inbound.GoodsIn).AddPlan(checks, asOf, minDays)
-		set summary = {"advices":0, "shipmentsInTransit":0, "overdueShipments":0, "lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0}
+		set summary = {"advices":0, "shipmentsInTransit":0, "overdueShipments":0, "lots":0, "units":0, "acceptedLots":0, "acceptedUnits":0, "refusedLots":0, "refusedUnits":0, "refusedValue":0}
+		do summary.%Set("currency", "", "null")
 		set all = [], iter = checks.%GetIterator()
 		while iter.%GetNext(.k, .check) {
 			set summary.advices = summary.advices + 1
@@ -247,6 +260,7 @@ ClassMethod listDespatchAdvices(asOf As %String, minShelfLifeDays As %Integer, v
 			set summary.lots = summary.lots + totals.lots, summary.units = summary.units + totals.units
 			set summary.acceptedLots = summary.acceptedLots + totals.acceptedLots, summary.acceptedUnits = summary.acceptedUnits + totals.acceptedUnits
 			set summary.refusedLots = summary.refusedLots + totals.refusedLots, summary.refusedUnits = summary.refusedUnits + totals.refusedUnits
+			do ##class(FEFO.Inbound.GoodsIn).AddValue(summary, totals.refusedValue, totals.currency)
 			if (which = "refuse") && 'totals.refusedLots continue
 			if (supplier '= "") && ($zconvert(check.supplier.id, "U") '= supplier) continue
 			do all.%Push(check)
@@ -317,6 +331,20 @@ ClassMethod getDespatchAdviceDocument(id As %String) As %Stream.Object
 		return document
 	} catch ex {
 		do ..%SetContentType("application/json")
+		return ..Unexpected(ex)
+	}
+}
+
+/// GET /suppliers
+ClassMethod listSuppliers(asOf As %String, minShelfLifeDays As %Integer, limit As %Integer, offset As %Integer) As %DynamicObject
+{
+	try {
+		set asOf = ..AsOf(), minDays = ..MinDays()
+		set suppliers = ##class(FEFO.Inbound.Suppliers).List(asOf, minDays, .total)
+		set reply = {"asOf":(asOf), "minShelfLifeDays":(minDays), "summary":(total)}
+		do ..PageOf(suppliers, reply)
+		return reply
+	} catch ex {
 		return ..Unexpected(ex)
 	}
 }

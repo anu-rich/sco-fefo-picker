@@ -4,57 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FEFO Picker: goods in</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="row">
-      <h1>Goods in</h1>
-      <span class="chip" id="asof">as of ...</span>
+      <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">FEFO Picker</a>
       <nav aria-label="Pages">
-        <a href="index.html">Home</a>
+        <a href="index.html">Today</a>
+        <a href="goods-in.html" aria-current="page">Goods in</a>
         <a href="picker.html">Picker</a>
         <a href="risk.html">Expiry at risk</a>
-        <a href="goods-in.html" aria-current="page">Goods in</a>
-        <a href="api.html">API console</a>
+        <a href="api.html">API</a>
       </nav>
+      <span class="chip" id="asof">as of ...</span>
     </div>
   </header>
   <main>
-    <p class="lead">The suppliers' despatch advices (UBL 2.x advance ship notices) for the trucks on the way, checked lot
-      by lot before they arrive. A lot with 21 days or fewer left when it arrives can never ship to a store: refuse it at
-      the dock. Accepted lots count as incoming supply in the expiry simulation.</p>
+    <h1>Which lots must not come in?</h1>
+    <p class="lead">When a truck leaves, the supplier sends a delivery note (a UBL despatch advice) that names every lot and its
+      expiry date. Each lot is checked here before the truck arrives: with 21 days or fewer left on arrival it can never
+      ship to a store, so refuse it at the dock.</p>
     <p id="error" class="error" role="alert" hidden></p>
 
     <section class="tiles" aria-label="Summary">
-      <div class="tile"><div class="label">Shipments on the way</div><div class="value" id="s-shipments">...</div><div class="note" id="s-shipments-note"></div></div>
-      <div class="tile bad"><div class="label">Lots to refuse at the dock</div><div class="value" id="s-refuse">...</div><div class="note" id="s-refuse-note"></div></div>
-      <div class="tile ok"><div class="label">Lots accepted</div><div class="value" id="s-accept">...</div><div class="note" id="s-accept-note"></div></div>
-      <div class="tile warn"><div class="label">Accepted, but not used before their last pick day</div><div class="value" id="s-late">...</div><div class="note" id="s-late-note"></div></div>
+      <div class="tile bad"><div class="value" id="s-refuse">...</div><div class="label">lots to refuse at the dock</div><div class="note" id="s-refuse-note"></div></div>
+      <div class="tile"><div class="value" id="s-shipments">...</div><div class="label">shipments on the way</div><div class="note" id="s-shipments-note"></div></div>
+      <div class="tile ok"><div class="value" id="s-accept">...</div><div class="label">lots to accept</div><div class="note" id="s-accept-note"></div></div>
+      <div class="tile warn"><div class="value" id="s-late">...</div><div class="label">lots to accept, but the demand plan will not use them up in time</div><div class="note" id="s-late-note"></div></div>
     </section>
 
-    <form id="rule" class="card inline" aria-label="Rule">
-      <div><label for="minDays">Shelf life needed to ship</label>
-        <select id="minDays"><option value="21" selected>21 days (contest rule)</option><option value="14">14 days</option><option value="7">7 days</option></select></div>
-      <button type="submit">Check again</button>
+    <form id="rule" class="card inline" aria-label="Show">
+      <div><label for="supplier">Supplier</label>
+        <select id="supplier"><option value="" selected>every supplier</option></select></div>
+      <div><label for="minDays">Shelf life needed on arrival</label>
+        <select id="minDays"><option value="21" selected>more than 21 days (the contest's rule)</option><option value="14">more than 14 days</option><option value="7">more than 7 days</option></select></div>
     </form>
 
     <h2>Refuse before unloading</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th>Arrives</th><th>Supplier</th><th>Lot</th><th>Product</th><th class="num">Units</th><th>Expires</th><th class="num">Days left at arrival</th><th>SCO issue</th></tr></thead>
-      <tbody id="refuse"><tr><td colspan="8">Loading...</td></tr></tbody>
+      <thead><tr><th>Arrives</th><th>Supplier</th><th>Lot</th><th>Product</th><th class="num">Units</th><th class="num">Value</th><th>Expires</th><th class="num">Days left on arrival</th><th>SCO issue</th></tr></thead>
+      <tbody id="refuse"><tr><td colspan="9">Loading...</td></tr></tbody>
+      <tfoot id="refuse-total"></tfoot>
     </table></div>
 
-    <h2>Shipments on the way</h2>
+    <h2>Suppliers: who costs us shelf life</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th>Arrives</th><th>Supplier</th><th>Against the requested date</th><th>Despatch advice</th><th class="num">Lots</th><th class="num">Units</th><th class="num">Plan uses</th><th class="num">Not used in time</th></tr></thead>
-      <tbody id="shipments"><tr><td colspan="8">Loading...</td></tr></tbody>
+      <thead><tr><th>Supplier</th><th class="num">On time, promised date</th><th class="num">Deliveries</th><th class="num">On the way</th><th class="num">Overdue</th><th class="num">Lots to refuse</th><th class="num">Units</th><th class="num">Value</th></tr></thead>
+      <tbody id="suppliers"><tr><td colspan="8">Loading...</td></tr></tbody>
+      <tfoot id="suppliers-total"></tfoot>
     </table></div>
-    <p class="hint">Arrives: the supplier's estimated delivery date, or today's as-of date once that has passed without
-      delivery (overdue). Plan uses: units of the accepted lots that the basket demand plan picks before their last pick
-      day, oldest expiry first. Open a despatch advice to see its lots and the UBL document as received.</p>
+    <p class="hint">On time: delivered at most 8 hours after the time the supplier promised, the limit of SCO's own shipment cube. The
+      late share is also an SCO Business KPI, <a href="/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier">FEFOSupplierLatePromisedPct</a>
+      (SCO rounds it up to a whole percent). Choose a supplier to see only its trucks and lots.</p>
 
-    <h2>Check a despatch advice</h2>
+    <h2>Check a delivery note</h2>
     <form id="check" class="card stack" aria-label="Check a despatch advice">
       <div>
         <label for="document">UBL 2.x DespatchAdvice (XML)</label>
@@ -68,6 +73,15 @@
       </div>
     </form>
     <section id="checked" aria-live="polite"></section>
+
+    <h2>Shipments on the way</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Arrives</th><th>Supplier</th><th>Against the requested date</th><th>Delivery note</th><th class="num">Lots</th><th class="num">Units</th><th class="num">Plan uses</th><th class="num">Not used in time</th></tr></thead>
+      <tbody id="shipments"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table></div>
+    <p class="hint">Arrives: the supplier's estimated delivery date, or the as-of date once that has passed without delivery
+      (overdue). Plan uses: units of the accepted lots that the demand plan picks before their last pick day, oldest lot
+      first. Open a delivery note to see its lots and the document as received.</p>
   </main>
   <script src="app.js"></script>
   <script src="goods-in.js"></script>

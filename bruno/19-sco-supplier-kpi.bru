@@ -1,0 +1,27 @@
+meta {
+  name: SCO Business KPI - late deliveries by supplier
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/SC/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct?expandDimension=supplier
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{username}}
+  password: {{password}}
+}
+
+tests {
+  test("SCO Business KPI - late deliveries by supplier", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().values.length).to.equal(6);
+  });
+}
+
+docs {
+  The late share per supplier on SCO's own SupplyShipmentCube; details holds the late and all deliveries.
+}

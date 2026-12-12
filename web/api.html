@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FEFO Picker: API console</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="row">
-      <h1>API console</h1>
-      <span class="chip" id="asof">as of ...</span>
+      <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="28" height="28">FEFO Picker</a>
       <nav aria-label="Pages">
-        <a href="index.html">Home</a>
+        <a href="index.html">Today</a>
+        <a href="goods-in.html">Goods in</a>
         <a href="picker.html">Picker</a>
         <a href="risk.html">Expiry at risk</a>
-        <a href="goods-in.html">Goods in</a>
-        <a href="api.html" aria-current="page">API console</a>
+        <a href="api.html" aria-current="page">API</a>
       </nav>
+      <span class="chip" id="asof">as of ...</span>
     </div>
   </header>
   <main>
+    <h1>API console</h1>
     <p class="lead">Every operation of <code id="base">/fefo/api/v1</code>, read from the
       <a href="../api/v1/openapi.json">OpenAPI contract</a> the API is generated from and checked against.
       Open one, fill in the parameters and send it; the answer and the matching curl command appear below it.</p>

@@ -15,8 +15,8 @@ XData OpenAPI [ MimeType = application/json ]
   "swagger": "2.0",
   "info": {
     "title": "FEFO Picker API",
-    "version": "1.0.0",
-    "description": "First-expired-first-out picking for InterSystems Supply Chain Orchestrator. Reads SCO's inventory data (SC_Data.ProductInventory, DemandPlan, BOM, InventoryThreshold, Product) and the suppliers' despatch advices (OASIS UBL 2.x) and answers four questions: which lot to pick next, how to split a quantity across lots, which lots will not be used before they expire, and which lots on the way to refuse before they are unloaded.\n\nRules. Days left = calendar days from the as-of date to the date of the expiration timestamp. A lot can be picked when it has available stock (quantity minus quantityReserved) and more days left than the minimum shelf life, 21 days by default (the contest's 'too soon to ship within the next 3 weeks'); expired lots (0 days left or fewer) never. FEFO order = expiration timestamp, then lot id; lots without an expiration date come last. Every endpoint uses the application's as-of date (2026-12-11 by default) unless asOf is given, so answers do not change from one day to the next.\n\nErrors always have the shape {\"error\":{\"status\":400,\"code\":\"invalid_parameter\",\"message\":\"...\",\"details\":[...]}}. Lists are paginated with limit and offset and return a page object (and a Link header with rel=next).",
+    "version": "1.2.0",
+    "description": "First-expired-first-out picking for InterSystems Supply Chain Orchestrator. Reads SCO's inventory data (SC_Data.ProductInventory, DemandPlan, BOM, InventoryThreshold, Product) and the suppliers' despatch advices (OASIS UBL 2.x) and answers five questions: what to do today, which lot to pick next, how to split a quantity across lots, which lots will not be used before they expire, and which lots on the way to refuse before they are unloaded.\n\nRules. Days left = calendar days from the as-of date to the date of the expiration timestamp. A lot can be picked when it has available stock (quantity minus quantityReserved) and more days left than the minimum shelf life, 21 days by default (the contest's 'too soon to ship within the next 3 weeks'); expired lots (0 days left or fewer) never. FEFO order = expiration timestamp, then lot id; lots without an expiration date come last. Every endpoint uses the application's as-of date (2026-12-11 by default) unless asOf is given, so answers do not change from one day to the next.\n\nErrors always have the shape {\"error\":{\"status\":400,\"code\":\"invalid_parameter\",\"message\":\"...\",\"details\":[...]}}. Lists are paginated with limit and offset and return a page object (and a Link header with rel=next).",
     "license": {"name": "MIT"},
     "x-ISC_DispatchParent": "FEFO.API.DispatchBase"
   },
@@ -28,13 +28,31 @@ XData OpenAPI [ MimeType = application/json ]
   },
   "security": [{"basic": []}],
   "tags": [
+    {"name": "Today", "description": "What to do today, in four answers"},
     {"name": "Picking", "description": "Next lot and pick plans"},
     {"name": "Expiry risk", "description": "FEFO simulation of the demand plan and the SCO issues raised from it"},
-    {"name": "Goods in", "description": "Suppliers' despatch advices (OASIS UBL 2.x) checked lot by lot against the 21-day shipping rule before the goods arrive"},
+    {"name": "Goods in", "description": "Suppliers' despatch advices (OASIS UBL 2.x) checked lot by lot against the 21-day shipping rule before the goods arrive, and the suppliers compared"},
     {"name": "Inventory", "description": "Items, lots and the expiry summary"},
     {"name": "Application", "description": "Health, as-of date, dataset, contract"}
   ],
   "paths": {
+    "/today": {
+      "get": {
+        "tags": ["Today"],
+        "operationId": "getToday",
+        "summary": "What to do today: the lots to refuse at the dock, the expired lots to pull, the lots on their last days, the part to order",
+        "description": "Four answers, always in this order and with these ids. refuse: the lots on the way that would arrive with 21 days or fewer left, their value at the purchase price, and how many of them are on trucks due on the as-of date or overdue. pull: the expired lots still in stock. lastDays: the lots whose last pick day is the as-of date or the day after and that the demand plan will not use up. order: the part the demand plan runs short of first, the trucks on the way counted, with the units missing by the end of the plan and the units on open purchase orders that no shipment carries yet. Each answer has an instruction (title), one line of figures (detail) and the page that shows the lots.",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"}
+        ],
+        "responses": {
+          "200": {"description": "The four answers", "schema": {"$ref": "#/definitions/Today"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
     "/items": {
       "get": {
         "tags": ["Inventory"],
@@ -297,6 +315,26 @@ XData OpenAPI [ MimeType = application/json ]
         }
       }
     },
+    "/suppliers": {
+      "get": {
+        "tags": ["Goods in"],
+        "operationId": "listSuppliers",
+        "summary": "The suppliers: deliveries on time against the promised date, overdue shipments, and the lots to refuse with their value",
+        "description": "Deliveries are all supply shipments SCO shows as arrived; late means more than 8 hours after the time the supplier promised (committedTimeOfArrival), as in SCO's own SupplyShipmentCube and so in the Business KPI FEFOSupplierLatePromisedPct. The shipments in transit, the overdue ones and the lots to refuse come from the despatch advices, for the as-of date and the shelf-life rule. summary holds the same figures for all suppliers together. Sorted by the value to refuse, highest first.",
+        "parameters": [
+          {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"},
+          {"name": "minShelfLifeDays", "in": "query", "type": "integer", "minimum": 0, "maximum": 365, "default": 21, "description": "A lot must have more days left than this at arrival to be accepted"},
+          {"name": "limit", "in": "query", "type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+          {"name": "offset", "in": "query", "type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        ],
+        "responses": {
+          "200": {"description": "Totals and a page of suppliers", "schema": {"$ref": "#/definitions/SupplierPage"}},
+          "400": {"$ref": "#/responses/BadRequest"},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "500": {"$ref": "#/responses/ServerError"}
+        }
+      }
+    },
     "/inventory/expiry": {
       "get": {
         "tags": ["Inventory"],
@@ -439,6 +477,33 @@ XData OpenAPI [ MimeType = application/json ]
       "properties": {
         "productId": {"type": "string"},
         "name": {"type": "string"}
+      }
+    },
+    "Today": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "answers"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "answers": {"type": "array", "items": {"$ref": "#/definitions/TodayAnswer"}}
+      }
+    },
+    "TodayAnswer": {
+      "type": "object",
+      "required": ["id", "title", "detail", "page", "units"],
+      "properties": {
+        "id": {"type": "string", "enum": ["refuse", "pull", "lastDays", "order"]},
+        "title": {"type": "string", "description": "The instruction, e.g. Refuse 17 lots at the dock"},
+        "detail": {"type": "string", "description": "One line of figures for people"},
+        "page": {"type": "string", "description": "The page that shows the lots, relative to /fefo/ui/"},
+        "lots": {"type": "integer"},
+        "units": {"type": "number", "description": "Units of those lots; for order, the units missing by the end of the demand plan"},
+        "refusedValue": {"type": "number", "description": "refuse: value of the lots at the purchase price"},
+        "currency": {"type": "string", "x-nullable": true, "description": "refuse: currency of refusedValue; null without a price, mixed when there are several currencies"},
+        "arrivingToday": {"type": "integer", "description": "refuse: lots on trucks due on the as-of date or overdue"},
+        "productId": {"type": "string", "description": "order: the part"},
+        "firstShortageDate": {"type": "string", "format": "date", "description": "order: first day the plan needs more than the lots hold"},
+        "onOrderUnits": {"type": "number", "description": "order: units on open purchase orders that no shipment carries yet"}
       }
     },
     "Lot": {
@@ -840,6 +905,8 @@ XData OpenAPI [ MimeType = application/json ]
         "pickableDays": {"type": "integer", "description": "Days from arrival to the last pick day, both included; 0 for a lot to refuse"},
         "verdict": {"type": "string", "enum": ["accept", "refuse"]},
         "reason": {"type": "string", "x-nullable": true, "enum": ["expiredOnArrival", "tooShortToShip"]},
+        "value": {"type": "number", "x-nullable": true, "description": "Quantity at the purchase price: value / quantity of the purchase order line in SCO; null when SCO has no such line"},
+        "currency": {"type": "string", "x-nullable": true, "description": "Currency of value"},
         "issueUid": {"type": "string", "x-nullable": true, "description": "The SCO issue raised for a lot to refuse"},
         "plan": {
           "type": "object",
@@ -887,14 +954,16 @@ XData OpenAPI [ MimeType = application/json ]
         "incoming": {"type": "boolean", "description": "SCO knows the shipment and it is not delivered: its accepted lots are incoming supply"},
         "summary": {
           "type": "object",
-          "required": ["lots", "units", "acceptedLots", "acceptedUnits", "refusedLots", "refusedUnits"],
+          "required": ["lots", "units", "acceptedLots", "acceptedUnits", "refusedLots", "refusedUnits", "refusedValue"],
           "properties": {
             "lots": {"type": "integer"},
             "units": {"type": "number"},
             "acceptedLots": {"type": "integer"},
             "acceptedUnits": {"type": "number"},
             "refusedLots": {"type": "integer"},
-            "refusedUnits": {"type": "number"}
+            "refusedUnits": {"type": "number"},
+            "refusedValue": {"type": "number", "description": "Value of the lots to refuse at the purchase price"},
+            "currency": {"type": "string", "x-nullable": true, "description": "Currency of refusedValue; null without a price, mixed when there are several currencies"}
           }
         },
         "lots": {"type": "array", "items": {"$ref": "#/definitions/DespatchAdviceLot"}},
@@ -931,10 +1000,41 @@ XData OpenAPI [ MimeType = application/json ]
             "acceptedLots": {"type": "integer"},
             "acceptedUnits": {"type": "number"},
             "refusedLots": {"type": "integer"},
-            "refusedUnits": {"type": "number"}
+            "refusedUnits": {"type": "number"},
+            "refusedValue": {"type": "number", "description": "Value of the lots to refuse at the purchase price"},
+            "currency": {"type": "string", "x-nullable": true, "description": "Currency of refusedValue; null without a price, mixed when there are several currencies"}
           }
         },
         "items": {"type": "array", "items": {"$ref": "#/definitions/DespatchAdviceCheck"}},
+        "page": {"$ref": "#/definitions/Page"}
+      }
+    },
+    "SupplierFigures": {
+      "type": "object",
+      "required": ["deliveries", "onTime", "late", "onTimePercent", "shipmentsInTransit", "overdueShipments", "refusedLots", "refusedUnits", "refusedValue"],
+      "properties": {
+        "supplierId": {"type": "string", "description": "SCO supplier id; absent in the total"},
+        "name": {"type": "string"},
+        "deliveries": {"type": "integer", "description": "Supply shipments that arrived and had a promised date"},
+        "onTime": {"type": "integer", "description": "Arrived at most 8 hours after the promised time"},
+        "late": {"type": "integer"},
+        "onTimePercent": {"type": "number", "x-nullable": true, "description": "Two decimals; null without a delivery"},
+        "shipmentsInTransit": {"type": "integer"},
+        "overdueShipments": {"type": "integer", "description": "In transit although their estimated arrival has passed"},
+        "refusedLots": {"type": "integer"},
+        "refusedUnits": {"type": "number"},
+        "refusedValue": {"type": "number", "description": "Value of the lots to refuse at the purchase price"},
+        "currency": {"type": "string", "x-nullable": true, "description": "Currency of refusedValue; null without a price, mixed when there are several currencies"}
+      }
+    },
+    "SupplierPage": {
+      "type": "object",
+      "required": ["asOf", "minShelfLifeDays", "summary", "items", "page"],
+      "properties": {
+        "asOf": {"type": "string", "format": "date"},
+        "minShelfLifeDays": {"type": "integer"},
+        "summary": {"$ref": "#/definitions/SupplierFigures"},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/SupplierFigures"}},
         "page": {"$ref": "#/definitions/Page"}
       }
     },

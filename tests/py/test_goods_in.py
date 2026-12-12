@@ -42,6 +42,8 @@ class DespatchAdvicesTest(unittest.TestCase):
                                   for l in answer['lots']],
                                  [(l['lineId'], l['lotNumber'], l['productId'], l['quantity'], l['expiryDate'].isoformat(), l['daysLeftAtArrival'], l['verdict'])
                                   for l in lots])
+                self.assertEqual([(l['value'], l['currency']) for l in answer['lots']], [(l['value'], l['currency']) for l in lots],
+                                 'the quantity at the purchase price of the order line')
                 self.assertTrue(answer['incoming'])
                 self.assertEqual(answer['warnings'], [], 'the documents agree with SCO')
         summary = first['summary']
@@ -49,6 +51,8 @@ class DespatchAdvicesTest(unittest.TestCase):
         self.assertEqual((summary['advices'], summary['shipmentsInTransit'], summary['lots'], summary['refusedLots'], summary['refusedUnits']),
                          (110, 110, 244, len(refused), sum(lot['quantity'] for lot in refused.values())))
         self.assertEqual((len(refused), summary['refusedUnits']), (17, 3004))
+        self.assertEqual((summary['refusedValue'], summary['currency']), (round(sum(lot['value'] for lot in refused.values()), 2), 'USD'))
+        self.assertEqual(summary['refusedValue'], 20706.25)
 
     def test_late_and_early_against_the_requested_date(self):
         items, _ = all_pages('/despatch-advices')
@@ -141,6 +145,48 @@ class DespatchAdvicesTest(unittest.TestCase):
         self.assertEqual(problems(doc, response_schema(doc, 'GET', '/despatch-advices/{id}', 200), one), [])
 
 
+class SuppliersTest(unittest.TestCase):
+    """GET /suppliers and the SCO Business KPI on the late share, against the raw files."""
+    FIGURES = ('deliveries', 'onTime', 'late', 'shipmentsInTransit', 'overdueShipments', 'refusedLots', 'refusedUnits', 'refusedValue')
+
+    def test_every_supplier_matches_the_oracle(self):
+        for as_of, min_days in ((AS_OF, 21), (AS_OF, 7), ('2026-12-20', 21)):
+            with self.subTest(as_of=as_of, min_days=min_days):
+                items, first = all_pages('/suppliers', asOf=as_of, minShelfLifeDays=min_days)
+                expected = ubl_oracle.suppliers(as_of, min_days)
+                got = {row['supplierId']: row for row in items}
+                self.assertEqual(set(got), {key for key in expected if key})
+                for key, want in expected.items():
+                    row = got[key] if key else first['summary']
+                    self.assertEqual({f: row[f] for f in self.FIGURES}, {f: want[f] for f in self.FIGURES}, key)
+                    self.assertEqual(row['onTimePercent'], round(100 * want['onTime'] / want['deliveries'], 2), key)
+                    self.assertEqual(row.get('name'), want.get('name'))
+                values = [row['refusedValue'] for row in items]
+                self.assertEqual(values, sorted(values, reverse=True), 'the most value to refuse first')
+
+    def test_the_figures_on_the_page(self):
+        status, _, body = get('/suppliers')
+        self.assertEqual(status, 200, body)
+        total, first = body['summary'], body['items'][0]
+        self.assertEqual((total['onTime'], total['deliveries'], total['onTimePercent']), (994, 1667, 59.63))
+        self.assertEqual((first['name'], first['refusedLots'], first['refusedUnits'], first['refusedValue'], first['currency']),
+                         ('Ribbon & Box Packaging', 5, 1125, 7626.5, 'USD'))
+        self.assertEqual(problems(document(), response_schema(document(), 'GET', '/suppliers', 200), body), [])
+
+    def test_the_sco_business_kpi_counts_the_same_late_deliveries(self):
+        expected = ubl_oracle.suppliers(AS_OF)
+        url = f'{SCO}/scbi/v1/kpi/values/FEFOSupplierLatePromisedPct'
+        status, _, body = call('GET', url)
+        self.assertEqual(status, 200, body)
+        kpi = body['values'][0]
+        self.assertEqual((kpi['details']['rawValue'], kpi['details']['baseValue']), (expected[None]['late'], expected[None]['deliveries']))
+        self.assertEqual(kpi['value'], 41, 'SCO rounds 40.37 percent up')
+        status, _, body = call('GET', url + '?expandDimension=supplier')
+        self.assertEqual(status, 200, body)
+        self.assertEqual({v['label']: (v['details']['rawValue'], v['details']['baseValue']) for v in body['values']},
+                         {row['name']: (row['late'], row['deliveries']) for key, row in expected.items() if key})
+
+
 class ExpiryRiskWithIncomingSupplyTest(unittest.TestCase):
 
     def test_the_lots_on_the_way_count_from_their_arrival(self):
@@ -178,6 +224,7 @@ class ZReceiveAndRemoveTest(unittest.TestCase):
             status, _, body = post_document(changed.encode('utf-8'))
             self.assertEqual(status, 201, body)
             self.assertEqual((body['received'], body['lots'][0]['verdict']), ('created', 'refuse'))
+            self.assertGreater(body['summary']['refusedValue'], 0)
             self.assertEqual(body['issues']['incoming'].get('failed'), 0, body['issues'])
             self.assertGreaterEqual(body['issues']['incoming']['opened'], 1, body['issues'])
             status, _, again = post_document(changed.encode('utf-8'))

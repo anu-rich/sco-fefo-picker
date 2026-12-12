@@ -72,6 +72,7 @@ Method TestTheTwentyOneDayRuleAtArrival()
 	do $$$AssertEquals(short.daysLeftAtArrival_"|"_short.verdict_"|"_short.reason_"|"_short.pickableDays, "21|refuse|tooShortToShip|0")
 	do $$$AssertEquals(check.summary.acceptedUnits_"|"_check.summary.refusedUnits, "100|40")
 	do $$$AssertTrue('check.incoming, "SCO does not know this shipment, so it is not incoming supply")
+	do $$$AssertEquals(short.%GetTypeOf("value")_"|"_check.summary.refusedValue_"|"_check.summary.%GetTypeOf("currency"), "null|0|null", "no purchase order line, no price")
 	do $$$AssertTrue(check.warnings.%ToJSON() [ "SCO has no supply shipment", check.warnings.%ToJSON())
 	// a week later the shipment is overdue: it is expected on the as-of date, and both lots would ship
 	set check = ##class(FEFO.Inbound.GoodsIn).Check(advice, "2026-12-27", 21)
@@ -124,14 +125,35 @@ Method TestTheDatasetWasReceived()
 	do $$$AssertEquals(files, 110, "110 documents in the dataset")
 	set checks = ##class(FEFO.Inbound.GoodsIn).List("2026-12-11", 21)
 	do $$$AssertEquals(checks.%Size(), files, "every document received")
-	set lots = 0, refused = 0, incoming = 0, iter = checks.%GetIterator()
+	set lots = 0, refused = 0, value = 0, incoming = 0, iter = checks.%GetIterator()
 	while iter.%GetNext(.k, .check) {
-		set lots = lots + check.summary.lots, refused = refused + check.summary.refusedLots
+		set lots = lots + check.summary.lots, refused = refused + check.summary.refusedLots, value = value + check.summary.refusedValue
 		if check.incoming set incoming = incoming + 1
 		do $$$AssertEquals(check.warnings.%Size(), 0, check.id_": "_check.warnings.%ToJSON())
 	}
 	do $$$AssertEquals(lots_"|"_refused_"|"_incoming, "244|17|110")
+	do $$$AssertEquals(value, 20706.25, "value of the lots to refuse at the purchase price, in USD")
 	do $$$AssertEquals({}.%FromJSON(##class(FEFO.Inbound.GoodsIn).IncomingRows("2026-12-11", 21)).%Size(), 227, "227 accepted lots are incoming supply")
+}
+
+/// The suppliers: 994 of 1,667 deliveries came on time for the promised date; Ribbon & Box Packaging has the most
+/// value to refuse.
+Method TestSuppliers()
+{
+	set suppliers = ##class(FEFO.Inbound.Suppliers).List("2026-12-11", 21, .total)
+	do $$$AssertEquals(suppliers.%Size(), 6)
+	do $$$AssertEquals(total.onTime_"|"_total.deliveries_"|"_total.onTimePercent, "994|1667|59.63")
+	do $$$AssertEquals(total.shipmentsInTransit_"|"_total.overdueShipments_"|"_total.refusedLots_"|"_total.refusedUnits_"|"_total.refusedValue_"|"_total.currency, "110|48|17|3004|20706.25|USD")
+	set first = suppliers.%Get(0), last = suppliers.%Get(5)
+	do $$$AssertEquals(first.name_"|"_first.refusedLots_"|"_first.refusedUnits_"|"_first.refusedValue, "Ribbon & Box Packaging|5|1125|7626.5")
+	do $$$AssertEquals(last.name_"|"_last.refusedValue, "North Pole Confections|665")
+	// a sum over several currencies is marked, not hidden
+	set totals = {"refusedValue":0}
+	do totals.%Set("currency", "", "null")
+	do ##class(FEFO.Inbound.GoodsIn).AddValue(totals, 10, "USD"), ##class(FEFO.Inbound.GoodsIn).AddValue(totals, "", "")
+	do $$$AssertEquals(totals.refusedValue_" "_totals.currency, "10 USD", "a lot without a price changes nothing")
+	do ##class(FEFO.Inbound.GoodsIn).AddValue(totals, 5, "EUR")
+	do $$$AssertEquals(totals.currency, "mixed")
 }
 
 /// The start hook raised one open SCO issue per lot to refuse; a second sync changes nothing.

@@ -35,6 +35,13 @@ class NextLotTest(unittest.TestCase):
         older = [x for x in oracle.lots() if x['product'] == 'PART003' and x['quantity'] > 0 and oracle.days_left(x, AS_OF) <= 21]
         self.assertEqual(body['skipped'], {'lots': len(older), 'units': sum(x['quantity'] for x in older), 'expired': 0, 'tooSoonToShip': 5})
 
+    def test_a_date_more_than_300_days_away_has_its_year(self):
+        lot = oracle.next_lot('PART001', AS_OF)
+        self.assertEqual((lot['expiryDate'].isoformat(), oracle.days_left(lot, AS_OF)), ('2028-01-14', 399))
+        status, _, body = get('/items/PART001/next-lot')
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body['instruction'], 'Take from lot ' + lot['id'][:8] + ' (expires Jan 14, 2028, 399 days left)')
+
     def test_every_part_on_several_dates_and_rules(self):
         for as_of in DATES:
             for min_days in (21, 7, 0):
@@ -286,12 +293,15 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(doc['swagger'], '2.0')
         self.assertEqual(doc['basePath'], '/fefo/api/v1')
         operations = [(p, m) for p, item in doc['paths'].items() for m in item]
-        self.assertEqual(len(operations), 20)
+        self.assertEqual(len(operations), 22)
         self.assertNotIn('x-ISC_DispatchParent', doc['info'])
+        status, _, health = get('/health')
+        self.assertEqual(doc['info']['version'], health['version'], 'the contract and the module carry one version')
 
     def test_answers_follow_the_contract(self):
         doc = document()
         requests = [
+            ('GET', '/today', '/today', None, 200),
             ('GET', '/items', '/items?limit=5', None, 200),
             ('GET', '/items/{id}', '/items/PROD001', None, 200),
             ('GET', '/items/{id}', '/items/PART003', None, 200),
@@ -309,6 +319,7 @@ class ContractTest(unittest.TestCase):
             ('GET', '/dataset', '/dataset', None, 200),
             ('GET', '/python', '/python', None, 200),
             ('GET', '/despatch-advices', '/despatch-advices?verdict=refuse', None, 200),
+            ('GET', '/suppliers', '/suppliers?limit=3', None, 200),
             ('GET', '/expiry-risk', '/expiry-risk?incoming=false&limit=5', None, 200),
         ]
         for method, template, path, body, expected in requests:
@@ -434,14 +445,16 @@ class InstallTest(unittest.TestCase):
 class PagesTest(unittest.TestCase):
 
     def test_pages(self):
-        for name in ('', 'index.html', 'picker.html', 'risk.html', 'goods-in.html', 'api.html', 'app.js', 'picker.js', 'risk.js',
-                     'goods-in.js', 'api.js', 'style.css', 'despatch-advice-example.xml'):
+        for name in ('', 'index.html', 'picker.html', 'risk.html', 'goods-in.html', 'api.html', 'app.js', 'home.js', 'picker.js', 'risk.js',
+                     'goods-in.js', 'api.js', 'style.css', 'favicon.svg', 'despatch-advice-example.xml'):
             with self.subTest(page=name):
                 status, headers, body = call('GET', APP + '/ui/' + name)
                 self.assertEqual(status, 200)
                 if name.endswith('.html') or not name:
                     self.assertIn('text/html', headers.get('Content-Type', ''))
                     self.assertIn('<title>', body)
+                if name.endswith('.svg'):
+                    self.assertIn('image/svg+xml', headers.get('Content-Type', ''))
 
     def test_automatic_api_documentation(self):
         for path in ('/docs', '/docs/'):

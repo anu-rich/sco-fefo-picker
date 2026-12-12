@@ -70,9 +70,10 @@ ClassMethod WriteDocs(spec As %String)
 	set base = doc.basePath, ui = ##class(FEFO.Setup).#WEBAPP_"/ui/"
 	set title = $zconvert(doc.info.title, "O", "HTML")
 	set html = "<!doctype html>"_$char(10)_"<html lang=""en""><head><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width, initial-scale=1"">"_
-		"<title>"_title_": API documentation</title><link rel=""stylesheet"" href="""_ui_"style.css""></head><body>"_$char(10)_
-		"<header class=""top""><div class=""row""><h1>"_title_"</h1><span class=""chip"">version "_$zconvert(doc.info.version, "O", "HTML")_"</span></div></header>"_$char(10)_
-		"<main><p class=""lead"">Every operation of <code id=""base"">"_$zconvert(base, "O", "HTML")_"</code>, read from <a href="""_base_"/openapi.json"">its OpenAPI document</a>, "_
+		"<title>"_title_": API documentation</title><link rel=""icon"" href="""_ui_"favicon.svg"" type=""image/svg+xml""><link rel=""stylesheet"" href="""_ui_"style.css""></head><body>"_$char(10)_
+		"<header class=""top""><div class=""row""><span class=""brand""><img src="""_ui_"favicon.svg"" alt="""" width=""28"" height=""28"">"_title_"</span>"_
+		"<span class=""chip"">version "_$zconvert(doc.info.version, "O", "HTML")_"</span></div></header>"_$char(10)_
+		"<main><h1>API documentation</h1><p class=""lead"">Every operation of <code id=""base"">"_$zconvert(base, "O", "HTML")_"</code>, read from <a href="""_base_"/openapi.json"">its OpenAPI document</a>, "_
 		"the one IRIS generates the API from. Open one, fill in the parameters and send it; the answer and the matching curl command appear below it.</p>"_
 		"<p id=""error"" class=""error"" role=""alert"" hidden></p><div id=""ops"">Loading the contract...</div></main>"_$char(10)_
 		"<script>window.FEFO_SPEC_URL = """_base_"/openapi.json"";</script>"_
