@@ -41,7 +41,7 @@
       return '<h2 id="skipped">Skipped: ' + count(rows.length, 'older lot') + '</h2><div class="table-wrap"><table class="skipped"><thead><tr>' +
         '<th>Lot</th><th class="num">Units</th><th>Expires</th><th>Why not</th></tr></thead><tbody>' +
         rows.map((l) => '<tr><td class="mono">' + html(l.lot) + '</td><td class="num">' + num(l.available) + '</td><td class="nowrap">' + html(day(l.expirationDate)) +
-          '</td><td>' + (l.skipReason === 'expired' ? 'expired' : 'too old: ' + html(daysLeft(l.daysLeft))) + '</td></tr>').join('') +
+          '</td><td>' + (l.skipReason === 'expired' ? 'expired' : 'too old: <span class="nowrap">' + html(daysLeft(l.daysLeft)) + '</span>') + '</td></tr>').join('') +
         '</tbody></table></div>';
     } catch (e) {
       return '';

@@ -1,7 +1,7 @@
 name: ci
 
 # Clean-machine check: on a fresh GitHub-hosted runner, follow README.md literally (clone, build,
-# start), check every URL the README lists, then run the README's test commands.
+# start), check every URL that it and docs/REFERENCE.md list, then run the README's test commands.
 on:
   push:
     branches: [main]
@@ -32,7 +32,7 @@ jobs:
           docker compose version
           python3 --version
 
-      - name: lxml for the UBL schema test (README, "Run the tests")
+      - name: lxml for the UBL schema test (docs/REFERENCE.md, "The tests")
         run: python3 -m pip install --user --break-system-packages --quiet lxml==5.3.0
 
       - name: Install, exactly as the README says

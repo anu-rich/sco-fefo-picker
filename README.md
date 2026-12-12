@@ -32,7 +32,7 @@ rest is the contest's data.
 3. Further down press **Load an example**, then **Check only**: 235 Milk Chocolate Truffles, 14 days left on arrival, refuse.
 4. Open **Picker**, type `popcorn` and 300: take 300 from lot 6d9a80a5. Five older lots are skipped: two have expired, three
    are too old to ship.
-5. Open **Expiry at risk** and choose 14 days instead of 21, **Simulate**: 101,768 units at risk instead of 106,808.
+5. Open **Expiry at risk**, set **Days left to ship** to "over 14", press **Simulate**: 101,768 units at risk instead of 106,808.
 
 For developers: the [interactive API documentation](https://fefo-picker.developer.iris-cloud.app/fefo/api/v1/docs) is built from
 the same contract that checks every request.
@@ -80,7 +80,8 @@ Stop it with `docker compose down`; the next start is fresh again.
 
 ## Open
 
-Log in as `superuser` with password `SYS`, the Community Edition's default. The browser asks once.
+Log in as `superuser` with password `SYS`, the Community Edition's default. The browser asks once for the pages; SCO's own
+addresses and the BI portal ask again.
 
 <!-- ci:urls -->
 | What | URL |
@@ -187,9 +188,10 @@ SC> do ##class(FEFO.Setup).AfterStart()
 SC> do ##class(FEFO.Setup).Verify()
 ```
 
-`AfterStart` deploys the KPIs and raises the issues through SCO's REST API; `Verify` prints one line per check, each ending in
-PASS. Then open `/fefo/ui/`. CI installs [the package](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ipm-package.yml)
-into a fresh SCO container with every push, and version 1.1.0 was installed from the community registry the same way
+`AfterStart` deploys the KPIs and raises the issues through SCO's REST API; `Verify` prints one line per check, with PASS or
+FAIL. Then open `/fefo/ui/`. CI runs these three commands with
+[the package of every push](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ipm-package.yml) in a fresh SCO
+container; version 1.1.0 was installed from the community registry the same way
 ([run 48264639087](https://github.com/anu-rich/sco-fefo-picker/actions/runs/48264639087)).
 [Details](docs/REFERENCE.md#ipm-details), also for an instance with its own data.
 
@@ -214,12 +216,12 @@ SCO's APIs and IRIS BI, and compares the answers with [`fefo_oracle.py`](tests/p
 - **Two clocks.** SCO compares a truck still on the way with the computer's clock, and does so only when the record changes or
   at night ([reported](https://github.com/intersystems-community/sco-bug-reports/issues/46)). Here every "today" is one as-of date,
   and the supplier KPI counts only deliveries that have arrived.
-- **Rounded up.** SCO rounds a percentage KPI up to a whole percent: 40.37 becomes 41. The pages take the exact figures from
+- **Rounded up.** SCO rounds a percentage KPI up to a whole percent: 40.4 becomes 41. The pages take the exact figures from
   our API, and a test compares both with the raw counts.
 - **A route that never matched.** IRIS copies the `pattern` of the last path parameter into the generated route, anchors
   included, so a correct address answered 404. The contract limits the length instead and looks the id up.
-- **Issues that came back.** SCO can set an issue to open again when its own work on it ends after the close. Each close is
-  read back and repeated until SCO says closed.
+- **A close that did nothing.** SCO's call to close an issue answers 415 unless it gets a JSON body, so issues stayed open after
+  their lot was no longer at risk. An empty object is enough, and each close is now read back from SCO.
 
 ## Troubleshooting
 

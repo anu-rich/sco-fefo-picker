@@ -2,7 +2,7 @@
 xml.etree (not the application's ObjectScript parser) and the contest CSV files, and works out what the
 application should answer. Standard library only; nothing here imports or calls the application.
 
-Rules, as the README states them:
+Rules, as docs/REFERENCE.md states them:
 * the expected arrival of a shipment still in transit is its estimated delivery date, or the as-of date when
   that date has passed (an overdue shipment can come any time now);
 * days left at arrival = expiry date - expected arrival, in calendar days;

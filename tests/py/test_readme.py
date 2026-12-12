@@ -52,7 +52,7 @@ class FiguresTest(unittest.TestCase):
             f"in {100 * total['onTime'] / total['deliveries']:.1f}% of {units(total['deliveries'])} deliveries",
             f"{most['name']} has the most to refuse now: {most['refusedLots']} lots, {units(most['refusedUnits'])} units, USD {units(most['refusedValue'])}",
             f"{overdue['name']} has the most overdue trucks: {overdue['overdueShipments']} of {overdue['shipmentsInTransit']}",
-            f"SCO rounds a percentage KPI up to a whole percent: {100 * total['late'] / total['deliveries']:.2f} becomes",
+            f"SCO rounds a percentage KPI up to a whole percent: {100 * total['late'] / total['deliveries']:.1f} becomes",
         ])
 
     def test_the_shelf(self):

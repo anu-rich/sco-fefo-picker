@@ -2,7 +2,7 @@
 
 Standard library only, and nothing here imports or calls the application: the tests compare what the
 running application answers with what this module computes from data/contest/*.csv. The rules are the
-ones the README states:
+ones docs/REFERENCE.md states:
 
 * days left = calendar days from the as-of date to the date part of the expiration timestamp;
 * a lot can be picked when it has stock and more days left than the minimum shelf life (21 by default,

@@ -22,10 +22,8 @@ set mod = ##class(%IPM.Storage.Module).NameOpen(module) if '$isobject(mod) write
 write !, "IPM module ", mod.Name, " ", mod.VersionString, " from repository ", mod.Repository, ", folder ", mod.Root, ", developer mode ", +mod.DeveloperMode, !
 if mod.Repository '= "ipm-check" write "the module was NOT installed from the registry stand-in", ! do $system.Process.Terminate($job, 1)
 set file = ##class(%Stream.FileCharacter).%New(), sc = file.LinkToFile("/tmp/ipm-module-root") set sc = file.Write(mod.Root) set sc = file.%Save()
-write !, "== ", app, ".Setup.FinishInstall and Verify (the image build runs them after zpm ""load"")", !
-set sc = $classmethod(app_".Setup", "FinishInstall", 1) if 'sc write "FinishInstall FAILED: ", $system.Status.GetErrorText(sc), ! do $system.Process.Terminate($job, 1)
-set sc = $classmethod(app_".Setup", "Verify") if 'sc write "Verify FAILED: ", $system.Status.GetErrorText(sc), ! do $system.Process.Terminate($job, 1)
-write !, "== ", app, ".Setup.AfterStart (the container start hook runs it)", !
+write !, "== ", app, ".Setup.AfterStart, then Verify (the README's commands after zpm ""install"")", !
 set sc = $classmethod(app_".Setup", "AfterStart") if 'sc write "AfterStart FAILED: ", $system.Status.GetErrorText(sc), ! do $system.Process.Terminate($job, 1)
+set sc = $classmethod(app_".Setup", "Verify") if 'sc write "Verify FAILED: ", $system.Status.GetErrorText(sc), ! do $system.Process.Terminate($job, 1)
 write !, "== ", module, " installed from its IPM package", !
 halt

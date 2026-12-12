@@ -31,7 +31,7 @@ OVERLAY = """
     box.showPopover();
     return box;
   };
-  let x = 640, y = 360;
+  let x = 1230, y = 330;
   const pointer = () => {
     const box = layer('video-pointer', 'inset:0 auto auto 0;width:26px;height:26px;padding:0;background:none;pointer-events:none;');
     if (!box.firstChild) {
@@ -59,10 +59,11 @@ OVERLAY = """
 })();
 """
 
-mouse = {'x': 640.0, 'y': 360.0}
+mouse = {'x': 1230.0, 'y': 330.0}
 
 
-def say(page, text, seconds):
+def say(page, text, seconds=0):
+    """Show a caption, and leave it alone for a while."""
     page.evaluate('t => window.__caption(t)', text)
     time.sleep(seconds)
 
@@ -92,12 +93,12 @@ def click(page, selector, dx=0.5, dy=0.5):
     page.mouse.click(mouse['x'], mouse['y'])
 
 
-def arrive(page, path, ready, caption):
-    """Open a page of the application and wait until it shows its figures."""
-    page.goto(base + path, wait_until='networkidle', timeout=120000)
-    page.wait_for_function(ready, timeout=60000)
-    page.evaluate('t => window.__caption(t)', caption)
+def arrive(page, path, ready, text):
+    """Open a page of the application with a caption and wait until it shows its figures."""
+    page.goto(base + path, wait_until='domcontentloaded', timeout=120000)
+    say(page, text)
     page.mouse.move(mouse['x'], mouse['y'])
+    page.wait_for_function(ready, timeout=60000)
 
 
 with sync_playwright() as p:
@@ -130,43 +131,51 @@ with sync_playwright() as p:
     arrive(page, '/fefo/ui/', HOME, '17 lots on the road will arrive too old to ship.')
     time.sleep(5)
     say(page, "Monday morning. Sam's question: what must not come in, what goes out next, what will we lose?", 7)
+    say(page, 'The first answer: refuse 17 lots at the dock. At purchase price they are worth USD 20,706.')
     point(page, '#t-refuse', 0.9)
-    say(page, 'The first answer: refuse 17 lots at the dock. At purchase price they are worth USD 20,706.', 6)
+    time.sleep(5)
     click(page, '#answers li.first .go')
     page.wait_for_function(GOODS_IN, timeout=60000)
 
     # 2. Goods in: what must not come in
-    say(page, "Each supplier's delivery note names the lots and their expiry dates while the truck is still on the road.", 7)
+    say(page, 'The delivery note names every lot and its expiry date while the truck is still on the road.', 7)
+    say(page, '21 days or fewer left on arrival: no store takes these lots. Refuse them at the dock.')
     scroll_to(page, 'h2:has-text("Refuse before unloading")')
     point(page, '#refuse tr:nth-child(3) td:nth-child(8)')
-    say(page, 'These lots would have 21 days or fewer left on arrival. No store takes them: refuse them at the dock.', 9)
+    time.sleep(8)
     click(page, '#refuse tr:nth-child(2) a[data-issue]')
     page.wait_for_selector('#issue-box dl', timeout=30000)
-    say(page, 'Each lot to refuse is an open issue in Supply Chain Orchestrator, with the reason.', 8)
+    say(page, 'Each lot to refuse is an open issue in Supply Chain Orchestrator, with the reason.', 7)
     click(page, '#issue-box [data-close]')
+    say(page, 'Who costs us shelf life? Deliveries on time, overdue trucks and lots to refuse, supplier by supplier.')
     scroll_to(page, 'h2:has-text("Suppliers")')
     point(page, '#suppliers tr:nth-child(1) td:nth-child(2)')
-    say(page, 'Who costs us shelf life? Deliveries on time, overdue trucks and lots to refuse, supplier by supplier.', 8)
+    time.sleep(7)
     click(page, '#suppliers button:has-text("Golden Oven Bakery")')
     page.wait_for_timeout(400)
+    say(page, 'Golden Oven Bakery: 9 of its trucks are overdue. Each day on the road is a day less on the shelf.')
     scroll_to(page, 'h2:has-text("Refuse before unloading")')
-    say(page, 'Golden Oven Bakery: 9 of its trucks are overdue. Each day on the road is a day less on the shelf.', 9)
+    time.sleep(8)
+    say(page, 'A new delivery note is checked as soon as it comes: 235 truffles, 14 days left on arrival, refuse.')
     scroll_to(page, '#check', 130)
     click(page, '#example')
     page.wait_for_timeout(900)
     click(page, '#dry')
     page.wait_for_selector('#checked table', timeout=30000)
     scroll_to(page, '#checked', 260)
-    say(page, 'A new delivery note is checked as soon as it comes: 235 truffles, 14 days left on arrival, refuse.', 8)
+    time.sleep(6)
 
     # 3. The picker: what goes out next
-    arrive(page, '/fefo/ui/picker.html', "document.querySelectorAll('#products option').length > 0", 'At the shelf: 300 tins of caramel popcorn, please.')
+    arrive(page, '/fefo/ui/picker.html', "document.querySelectorAll('#products option').length > 0", 'At the shelf: 300 tins of caramel popcorn. Which lot?')
+    time.sleep(1)
     click(page, '#product')
-    page.keyboard.type('popcorn', delay=110)
+    page.keyboard.type('popcorn', delay=150)
     click(page, '#go')
     page.wait_for_selector('#result table', timeout=30000)
+    say(page, 'One lot to take. The older ones stay: two have expired, three are too old to ship.')
     scroll_to(page, '#result', 90)
-    say(page, 'One lot to take. The older ones stay: two have expired, three are too old to ship.', 10)
+    time.sleep(8)
+    say(page, 'A gift basket works too: one pick per part, the oldest good lot first.')
     page.evaluate('() => window.scrollTo({ top: 0, behavior: "smooth" })')
     page.wait_for_timeout(700)
     page.fill('#product', '')
@@ -176,34 +185,35 @@ with sync_playwright() as p:
     click(page, '#go')
     page.wait_for_function("document.querySelectorAll('#result .pick').length >= 5", timeout=30000)
     scroll_to(page, '#result', 90)
-    say(page, 'A gift basket works too: one pick per part, the oldest good lot first.', 7)
+    time.sleep(5)
 
     # 4. Expiry at risk: what we will lose
     arrive(page, '/fefo/ui/risk.html', "!!document.querySelector('#lots td.mono')",
            'What will we lose? The demand plan is played forward, day by day, over the stock and the trucks.')
-    time.sleep(8)
+    time.sleep(7)
+    say(page, 'Every lot at risk has a suggested action and an issue in SCO.')
     scroll_to(page, 'h2:has-text("Lots, most urgent first")')
     point(page, '#lots tr:nth-child(3) td:nth-child(7)')
-    say(page, 'Every lot at risk has a suggested action and an issue in SCO.', 6)
+    time.sleep(5)
+    say(page, 'What if stores took goods with 14 days left? 101,768 units at risk instead of 106,808.')
     page.evaluate('() => window.scrollTo({ top: 0, behavior: "smooth" })')
     page.wait_for_timeout(800)
     point(page, '#minDays')
     page.select_option('#minDays', '14')
     click(page, '#whatif button[type=submit]')
     page.wait_for_function("document.getElementById('s-units-note').textContent.startsWith('101,768')", timeout=30000)
-    say(page, 'What if stores took goods with 14 days left? 101,768 units at risk instead of 106,808.', 8)
+    time.sleep(6)
 
     # 5. The same in SCO
     page.goto(dashboard, wait_until='networkidle', timeout=120000)
-    page.wait_for_timeout(4000)
-    say(page, 'The same figures in SCO: Business KPIs and an IRIS BI dashboard.', 6)
+    say(page, 'The same figures in SCO: Business KPIs and an IRIS BI dashboard.', 7)
 
     # 6. The decision
-    arrive(page, '/fefo/ui/', HOME, "Sam's decision: refuse the 17 lots, pull what has expired, ship the two lots on their last days, order the Santas.")
+    arrive(page, '/fefo/ui/', HOME, "Sam's decision: refuse 17 lots, pull 8, ship or promote 2 by tomorrow, order the Santas.")
     for answer in ('refuse', 'pull', 'lastDays', 'order'):
         point(page, '#t-' + answer, 0.95)
         time.sleep(2)
-    time.sleep(2)
+    time.sleep(1)
     say(page, 'Recorded automatically from the running application, captions instead of a voice.', 5)
 
     print(f'recorded {time.time() - started:.0f} s')

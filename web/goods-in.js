@@ -10,6 +10,12 @@
   const rule = () => ($('minDays').value === '21' ? '' : '&minShelfLifeDays=' + encodeURIComponent($('minDays').value));
   const chosen = (a) => !$('supplier').value || a.supplier.id === $('supplier').value;
 
+  /** An amount with cents, so that a column adds up. The currency stands in the column's head unless it differs. */
+  function amount(value, currency) {
+    if (value === null || value === undefined || !currency || currency === 'mixed') return '';
+    return (currency === advices.summary.currency ? '' : html(currency) + ' ') + Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function arrives(a) {
     return html(day(a.expectedArrival)) + (a.overdueDays > 0 ? '<br><span class="sev sev1" title="estimated ' + html(day(a.estimatedArrival)) +
       ', not delivered">' + count(a.overdueDays, 'day') + ' overdue</span>' : '');
@@ -54,17 +60,17 @@
       for (const l of a.lots) if (l.verdict === 'refuse') lots.push([a, l]);
     }
     $('refuse').innerHTML = lots.map(([a, l]) => '<tr><td class="nowrap">' + arrives(a) + '</td><td>' + html(a.supplier.name) + '</td>' +
-      '<td class="mono">' + html(l.lotNumber) + '</td><td>' + product(l.name) + '</td><td class="num">' + num(l.quantity) + '</td><td class="num">' + money(l.value, l.currency) + '</td>' +
+      '<td class="mono">' + html(l.lotNumber) + '</td><td>' + product(l.name) + '</td><td class="num">' + num(l.quantity) + '</td><td class="num">' + amount(l.value, l.currency) + '</td>' +
       '<td class="nowrap">' + html(day(l.expiryDate)) + '</td><td class="num">' + num(l.daysLeftAtArrival) + '</td>' +
       '<td class="nowrap">' + issueLink(l.issueUid, 'open issue') + '</td></tr>').join('') || '<tr><td colspan="9">No lot to refuse.</td></tr>';
     const s = $('supplier').value ? suppliers.items.find((x) => x.supplierId === $('supplier').value) : suppliers.summary;
     $('refuse-total').innerHTML = lots.length && s ? '<tr><td colspan="4">' + count(lots.length, 'lot') + '</td><td class="num">' + num(s.refusedUnits) + '</td>' +
-      '<td class="num">' + money(s.refusedValue, s.currency) + '</td><td colspan="3"></td></tr>' : '';
+      '<td class="num">' + amount(s.refusedValue, s.currency) + '</td><td colspan="3"></td></tr>' : '';
   }
 
   function supplierCells(s) {
     return '<td class="num">' + share(s.onTime, s.deliveries) + '</td><td class="num">' + num(s.onTime) + ' of ' + num(s.deliveries) + '</td><td class="num">' + num(s.shipmentsInTransit) +
-      '</td><td class="num">' + num(s.overdueShipments) + '</td><td class="num">' + num(s.refusedLots) + '</td><td class="num">' + num(s.refusedUnits) + '</td><td class="num">' + money(s.refusedValue, s.currency) + '</td>';
+      '</td><td class="num">' + num(s.overdueShipments) + '</td><td class="num">' + num(s.refusedLots) + '</td><td class="num">' + num(s.refusedUnits) + '</td><td class="num">' + amount(s.refusedValue, s.currency) + '</td>';
   }
 
   function showSuppliers() {
@@ -87,6 +93,8 @@
   }
 
   function showAll() {
+    const currency = advices.summary.currency;
+    for (const head of document.querySelectorAll('th.value')) head.textContent = currency && currency !== 'mixed' ? 'Value (' + currency + ')' : 'Value';
     showRefused();
     showSuppliers();
     showShipments();

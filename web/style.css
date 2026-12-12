@@ -117,7 +117,7 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
 th.num { text-align: right; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: nowrap; }
-td.nowrap { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
 .sev { display: inline-block; min-width: 1.6rem; text-align: center; border-radius: 6px; font-weight: 700; padding: 0 0.3rem; }
 .sev1 { background: var(--bad-bg); color: var(--bad); } .sev2 { background: var(--warn-bg); color: var(--warn); } .sev3 { background: var(--chip); color: var(--muted); }
 details { margin: 0.5rem 0; } summary { cursor: pointer; color: var(--accent); }
