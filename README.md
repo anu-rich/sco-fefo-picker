@@ -27,8 +27,8 @@ rest is the contest's data.
 ## For judges: three minutes
 
 1. Open the [demo](https://fefo-picker.developer.iris-cloud.app/). The first answer: refuse 17 lots at the dock. Press it.
-2. **Goods in** lists them; 8 are on trucks due today or overdue. Press **open issue** to see the issue in SCO. Below, the
-   suppliers: who is late, and whose lots are too old.
+2. **Goods in** lists them; 8 are on trucks due today or overdue. Press **open issue** to see the issue in SCO. Below, press the
+   name of a supplier: the page shows only its trucks and lots, and writes the message to send before they arrive.
 3. Further down press **Load an example**, then **Check only**: 235 Milk Chocolate Truffles, 14 days left on arrival, refuse.
 4. Open **Picker**, type `popcorn` and 300: take 300 from lot 6d9a80a5. Five older lots are skipped: two have expired, three
    are too old to ship.
@@ -51,8 +51,8 @@ the same contract that checks every request.
 
 | Problem | What Sam gets here | SCO features |
 |---|---|---|
-| Expiring stock | lots refused at the dock, the next lot to pick, the lots that will not be used in time | inventory data, IRIS REST, Business KPIs on two own cubes, Issue Management, IRIS BI dashboard |
-| Late suppliers | the overdue trucks and the shelf life left when they come; on-time rate and lots to refuse by supplier | supply shipments, purchase orders, SCO's shipment cube, Business KPI |
+| Expiring stock | lots refused at the dock, the next lot to pick, the lots that will not be used in time | inventory data, IRIS REST, Business KPIs on two new cubes, Issue Management, IRIS BI dashboard |
+| Late suppliers | the overdue trucks and the shelf life left when they come; on-time rate and lots to refuse by supplier; the message to send | supply shipments, purchase orders, SCO's shipment cube, Business KPI |
 | Damp air | not here: [Humidity Guard](https://github.com/anu-rich/sco-humidity-guard) is built for it | |
 
 Also by this author: [Control Tower](https://github.com/anu-rich/holiday-rush-control-tower), Sam's whole morning on one page. The
@@ -70,9 +70,9 @@ docker compose up -d --build --wait
 ```
 <!-- /ci:install -->
 
-The last command returns when everything is ready: 2.5 to 3.5 minutes on GitHub's runner, of which 1 to 1.5 to download the
-SCO image (1.6 GB, 3.9 GB unpacked). The build downloads the contest's CSV files from a pinned commit, checks their SHA-256
-sums, and receives the 110 delivery notes.
+The last command returns when everything is ready: after 2.5 to 3.5 minutes on GitHub's runner, 1 to 1.5 of them for the SCO
+image (1.6 GB to download, 3.9 GB unpacked). The build downloads the contest's CSV files from a pinned commit, checks their
+SHA-256 sums, and receives the 110 delivery notes.
 
 Tested on GitHub's ubuntu-24.04 runner (Docker 28, Compose 2.38, amd64). Docker Desktop on Windows and macOS was not tested.
 
@@ -110,13 +110,13 @@ The contest's data is a snapshot of Friday, December 11, 2026. Every figure here
    A late truck costs shelf life: Golden Oven Bakery's shipment b6eae122 was due Dec 4; its lot GOB26112815 would have had 25
    days left, and now has 18 at most.
 3. **Whom to call.** Suppliers kept their promised date in 59.6% of 1,667 deliveries. Ribbon & Box Packaging has the most to
-   refuse now: 5 lots, 1,125 units, USD 7,627. Harvest Hollow Nut Co. has the most overdue trucks: 13 of 23. Choose a supplier,
-   and the page shows only its trucks and lots.
-4. **At the shelf.** The picker types `popcorn`, or scans the label, and 300. The answer names one lot and shows the older ones
+   refuse now: 5 lots, 1,125 units, USD 7,627. Harvest Hollow Nut Co. has the most overdue trucks: 13 of 23. With a supplier
+   chosen, the page also writes the message to send: the lots, the reason, and the question when later lots can come.
+4. **At the shelf.** The picker types `popcorn` (or scans the label) and 300. The answer names one lot and shows the older ones
    that stay, each with the reason. A gift basket works too: `PROD001` and 50 gives one pick per part.
 5. **What we will lose.** 106,808 of 122,783 units in stock (87.0%) expire before the demand plan uses them: 5,091 have expired,
-   64,569 are too old to ship, and 37,148 sit in 36 lots that are fine today. Each lot has a suggested action, such as
-   "Promote PROD002, PROD003 or sell elsewhere". If stores took goods with 7 days left, it would be 96,760.
+   64,569 are too old to ship, and 37,148 sit in 36 lots that are fine today. Each lot has a suggested action, such as "Promote
+   Peppermint Lovers Basket, Chocolate Deluxe Basket or sell elsewhere". If stores took goods with 7 days left, it would be 96,760.
 6. **In SCO.** Each of these lots is an open SCO issue: 98 in stock, 17 on the trucks. The issue closes when the lot is no
    longer at risk. Business KPIs and an IRIS BI dashboard show the same figures.
 
@@ -133,17 +133,17 @@ Pictures: taken by CI from the installed application ([`screenshots.yml`](.githu
 ## What is technically interesting
 
 - **Delivery notes on a standard.** Suppliers' UBL 2.1 despatch advices are read in IRIS, matched with SCO's shipments and
-  purchase orders, and judged lot by lot on the day they can still arrive. A bad document is refused with the element path of
+  purchase orders, and judged lot by lot for the day the truck can arrive. A bad document is refused with the element path of
   every problem. CI validates all 110 against the OASIS schemas.
 - **A simulation in Embedded Python.** Gift baskets are split into parts through the BOM, and each day's demand takes from the
   oldest lot that can still ship, from the stock and from the trucks once they arrive. A lot that expires earlier than one in
   stock goes first, even if it comes later.
-- **An executable contract.** The API is written as an OpenAPI document, and IRIS generates the dispatch class from it. Our
-  parent class then checks every request against that document: a mistyped `minShelfLife=7` is an error, not a silent 21.
+- **An executable contract.** The API is written as an OpenAPI document, and IRIS generates the dispatch class from it. Its
+  parent class checks every request against that document: a mistyped `minShelfLife=7` is an error, not a silent 21.
 - **Documentation by itself.** The same parent class gives every API built on it a `/docs` page, always in step with the code.
 - **SCO from end to end.** One issue per lot through SCO's issue API, opened, updated and closed by a sync that changes nothing
-  when run twice; six Business KPIs, on two own cubes and on SCO's shipment cube; CI runs SCO's per-minute task with all of
-  it installed and fails on any error.
+  when run twice; six Business KPIs, on two cubes made for them and on SCO's shipment cube; CI runs SCO's per-minute task with
+  all of it installed and fails on any error.
 
 ## The community ideas
 
@@ -217,7 +217,7 @@ SCO's APIs and IRIS BI, and compares the answers with [`fefo_oracle.py`](tests/p
   at night ([reported](https://github.com/intersystems-community/sco-bug-reports/issues/46)). Here every "today" is one as-of date,
   and the supplier KPI counts only deliveries that have arrived.
 - **Rounded up.** SCO rounds a percentage KPI up to a whole percent: 40.4 becomes 41. The pages take the exact figures from
-  our API, and a test compares both with the raw counts.
+  this entry's API, and a test compares both with the raw counts.
 - **A route that never matched.** IRIS copies the `pattern` of the last path parameter into the generated route, anchors
   included, so a correct address answered 404. The contract limits the length instead and looks the id up.
 - **A close that did nothing.** SCO's call to close an issue answers 415 unless it gets a JSON body, so issues stayed open after

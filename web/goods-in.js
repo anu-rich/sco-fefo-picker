@@ -1,5 +1,6 @@
 // Goods-in page: GET /despatch-advices (every received UBL despatch advice, checked lot by lot), GET /suppliers,
-// GET /expiry-risk for the incoming supply totals, POST /despatch-advices to check or receive a document.
+// GET /expiry-risk for the incoming supply totals, POST /despatch-advices to check or receive a document. With a
+// supplier chosen, the page also writes the message to send.
 'use strict';
 
 (() => {
@@ -54,11 +55,26 @@
     $('s-late-note').textContent = count(incoming.unitsAtRisk, 'unit') + ': promote them, or ask for later lots';
   }
 
+  /** What to tell the chosen supplier: its lots to refuse, each with the reason. */
+  function showMessage(lots) {
+    $('message').hidden = !$('supplier').value || !lots.length;
+    if ($('message').hidden) return;
+    const [first] = lots[0];
+    $('message-title').textContent = 'Message to ' + first.supplier.name;
+    $('message-text').value = first.supplier.name + ',\n\nwe will refuse ' + (lots.length === 1 ? 'this lot' : 'these ' + lots.length + ' lots') + ' at the dock of ' +
+      (first.site.name || first.site.id) + '. Our stores need more than ' + count(advices.minShelfLifeDays, 'day') + ' of shelf life when the truck arrives.\n\n' +
+      lots.map(([a, l]) => '- Lot ' + l.lotNumber + ', ' + l.name + ', ' + count(l.quantity, 'unit') + ': expires ' + day(l.expiryDate) + ', ' + count(l.daysLeftAtArrival, 'day') + ' left on arrival ' +
+        day(a.expectedArrival) + (a.overdueDays > 0 ? ' (due ' + day(a.estimatedArrival) + ')' : '') + ', delivery note ' + a.id).join('\n') +
+      '\n\nPlease tell us what should happen to ' + (lots.length === 1 ? 'it' : 'them') + ', and when you can send later lots.';
+    $('message-text').rows = lots.length + 8;
+  }
+
   function showRefused() {
     const lots = [];
     for (const a of advices.items.filter(chosen)) {
       for (const l of a.lots) if (l.verdict === 'refuse') lots.push([a, l]);
     }
+    showMessage(lots);
     $('refuse').innerHTML = lots.map(([a, l]) => '<tr><td class="nowrap">' + arrives(a) + '</td><td>' + html(a.supplier.name) + '</td>' +
       '<td class="mono">' + html(l.lotNumber) + '</td><td>' + product(l.name) + '</td><td class="num">' + num(l.quantity) + '</td><td class="num">' + amount(l.value, l.currency) + '</td>' +
       '<td class="nowrap">' + html(day(l.expiryDate)) + '</td><td class="num">' + num(l.daysLeftAtArrival) + '</td>' +
@@ -93,6 +109,7 @@
   }
 
   function showAll() {
+    $('copied').textContent = 'Send it before the truck arrives. Nothing is sent from here.';
     const currency = advices.summary.currency;
     for (const head of document.querySelectorAll('th.value')) head.textContent = currency && currency !== 'mixed' ? 'Value (' + currency + ')' : 'Value';
     showRefused();
@@ -153,6 +170,11 @@
     showAll();
   });
   $('supplier').addEventListener('change', () => { if (suppliers) showAll(); });
+  $('copy').addEventListener('click', async () => {
+    $('message-text').select();
+    try { await navigator.clipboard.writeText($('message-text').value); } catch (e) { document.execCommand('copy'); }
+    $('copied').textContent = 'Copied.';
+  });
   $('minDays').addEventListener('change', load);
   $('rule').addEventListener('submit', (event) => event.preventDefault());
   $('check').addEventListener('submit', (event) => { event.preventDefault(); submit(true); });

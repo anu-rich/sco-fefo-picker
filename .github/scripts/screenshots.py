@@ -87,7 +87,8 @@ with sync_playwright() as p:
         save('issue', page)
         page.click('#issue-box [data-close]')
         page.select_option('#supplier', label='Golden Oven Bakery')
-        print('Golden Oven Bakery:', page.inner_text('#refuse-total'))
+        print('Golden Oven Bakery:', page.inner_text('#refuse-total'), page.input_value('#message-text'), sep='\n')
+        save('supplier-message', page, clip=part(page, 'h2:has-text("Refuse before unloading")', '#message'), full_page=True)
         page.click('#example')
         page.wait_for_function("document.getElementById('document').value.length > 100", timeout=30000)
         page.click('#dry')
@@ -99,6 +100,8 @@ with sync_playwright() as p:
         save('risk', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 880}, full_page=True)
         page = open_page(desk, '/fefo/ui/risk.html?reason=expired', "document.querySelectorAll('#lots td.mono').length > 0")
         print('expired lots listed:', page.inner_text('#count'))
+        page = open_page(desk, '/fefo/ui/risk.html?reason=notUsedInTime', "document.querySelectorAll('#lots td.mono').length > 0")
+        print('first lot not used in time:', page.inner_text('#lots tr:first-child'))
 
     def console():
         page = open_page(desk, '/fefo/api/v1/docs', "document.querySelectorAll('details.op').length > 20")

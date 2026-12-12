@@ -5,6 +5,8 @@
 (() => {
   const { api, num, count, share, day, html, product, $, showError, issueLink } = FEFO;
   let nextOffset = null;
+  // gift baskets by product id: the issue text has room for the ids only, the page shows their names
+  const baskets = api('items?kind=kit&limit=100').then((page) => new Map(page.items.map((i) => [i.productId, i.name])), () => new Map());
 
   function query(extra) {
     const p = new URLSearchParams();
@@ -16,11 +18,12 @@
     return s ? '?' + s : '';
   }
 
-  function row(l) {
+  function row(l, names) {
+    const action = l.suggestedAction.replace(/^Lot \S+ [^:]+: /, '').replace(/[A-Za-z0-9_.-]+/g, (word) => names.get(word) || word);
     return '<tr><td><span class="sev sev' + l.severity + '">' + l.severity + '</span></td>' +
       '<td class="mono">' + html(l.lot) + '</td><td>' + product(l.name) + '</td>' +
       '<td class="num">' + num(l.atRisk) + '</td><td class="nowrap">' + html(day(l.expirationDate)) + '</td>' +
-      '<td class="nowrap">' + html(day(l.lastPickDate)) + '</td><td>' + html(l.suggestedAction.replace(/^Lot \S+ [^:]+: /, '')) + '</td>' +
+      '<td class="nowrap">' + html(day(l.lastPickDate)) + '</td><td>' + html(action) + '</td>' +
       '<td class="mono">' + issueLink(l.issueUid) + '</td></tr>';
   }
 
@@ -34,7 +37,8 @@
     $('s-later').textContent = num(s.byReason.notUsedInTime.units);
     $('s-short').textContent = num(s.shortageUnits);
     $('s-short-note').textContent = 'of ' + num(s.demandUnits) + ' units it needs by ' + day(page.horizon.to);
-    const rows = page.items.map(row).join('');
+    const names = await baskets;
+    const rows = page.items.map((l) => row(l, names)).join('');
     $('lots').innerHTML = append ? $('lots').innerHTML + rows : (rows || '<tr><td colspan="8">No lot at risk.</td></tr>');
     nextOffset = page.page.nextOffset;
     $('more').hidden = nextOffset === null;
