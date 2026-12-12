@@ -16,7 +16,7 @@ const FEFO = (() => {
       init.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
       init.headers['Content-Type'] = options.contentType || 'application/json';
     }
-    const response = await fetch(path.startsWith('/') ? path : base + path, init);
+    const response = await fetch(base + path, init);
     let body = null;
     try { body = await response.json(); } catch (e) { body = null; }
     if (!response.ok) {
@@ -84,10 +84,8 @@ const FEFO = (() => {
 
   // ---- SCO issues ----
 
+  /** A link to the record in SCO's Data API. A plain click shows the issue in a box on the page instead. */
   const issueUrl = (uid) => '/api/SC/scdata/v1/issues/' + encodeURIComponent(uid);
-
-  /** A link to an SCO issue. A click shows the issue in a box on the page; without JavaScript, or opened in a new
-   *  tab, the link leads to the record in SCO's Data API. */
   const issueLink = (uid, text) => (uid ? '<a href="' + html(issueUrl(uid)) + '" data-issue="' + html(uid) + '">' + html(text || uid) + '</a>' : '');
 
   async function showIssue(uid) {
@@ -105,7 +103,7 @@ const FEFO = (() => {
     shell('<p class="hint">Reading it from Supply Chain Orchestrator...</p>');
     box.showModal();
     try {
-      const issue = await api(issueUrl(uid));
+      const issue = await api('issues/' + encodeURIComponent(uid));
       const urgency = { 1: '1, act today', 2: '2, this week', 3: '3, plan ahead' }[issue.severity] || issue.severity;
       const about = { ProductInventory: 'inventory lot', SupplyShipment: 'supply shipment' }[issue.impactedObjectType] || issue.impactedObjectType;
       const rows = [['Issue', issue.uid], ['Status', issue.status], ['Severity', urgency], ['About', about + ' ' + issue.impactedObjectId],

@@ -225,6 +225,24 @@ XData OpenAPI [ MimeType = application/json ]
         }
       }
     },
+    "/issues/{uid}": {
+      "get": {
+        "tags": ["Expiry risk"],
+        "operationId": "getIssue",
+        "summary": "An SCO issue that this application raised, as SCO has it now",
+        "description": "Read from SCO's Data API (GET /api/SC/scdata/v1/issues/{uid}) when asked, for a lot in stock at risk or a lot on the way to refuse. Issues of other applications answer 404.",
+        "parameters": [
+          {"name": "uid", "in": "path", "required": true, "type": "string", "minLength": 1, "maxLength": 128, "description": "The issueUid of a lot, e.g. FEFO-364c0237-1"}
+        ],
+        "responses": {
+          "200": {"description": "The issue", "schema": {"$ref": "#/definitions/Issue"}},
+          "401": {"$ref": "#/responses/Unauthorized"},
+          "404": {"$ref": "#/responses/NotFound"},
+          "500": {"$ref": "#/responses/ServerError"},
+          "502": {"description": "SCO's issue API did not answer as expected", "schema": {"$ref": "#/definitions/Error"}}
+        }
+      }
+    },
     "/despatch-advices": {
       "get": {
         "tags": ["Goods in"],
@@ -429,7 +447,7 @@ XData OpenAPI [ MimeType = application/json ]
   "responses": {
     "BadRequest": {"description": "A parameter or the body breaks the contract (codes invalid_parameter, invalid_body, invalid_json)", "schema": {"$ref": "#/definitions/Error"}},
     "Unauthorized": {"description": "No or wrong credentials (code unauthorized); answered with a Basic challenge", "schema": {"$ref": "#/definitions/Error"}},
-    "NotFound": {"description": "Codes item_not_found, no_eligible_lot, despatch_advice_not_found", "schema": {"$ref": "#/definitions/Error"}},
+    "NotFound": {"description": "Codes item_not_found, no_eligible_lot, despatch_advice_not_found, issue_not_found", "schema": {"$ref": "#/definitions/Error"}},
     "UnsupportedMediaType": {"description": "The body does not have a content type the operation consumes (code unsupported_media_type)", "schema": {"$ref": "#/definitions/Error"}},
     "ServerError": {"description": "Unexpected failure (code internal_error)", "schema": {"$ref": "#/definitions/Error"}}
   },
@@ -443,7 +461,7 @@ XData OpenAPI [ MimeType = application/json ]
           "required": ["status", "code", "message"],
           "properties": {
             "status": {"type": "integer", "description": "The HTTP status code"},
-            "code": {"type": "string", "enum": ["invalid_parameter", "invalid_body", "invalid_json", "invalid_ubl", "unauthorized", "not_found", "item_not_found", "no_eligible_lot", "despatch_advice_not_found", "method_not_allowed", "not_acceptable", "insufficient_stock", "unsupported_media_type", "unknown_product", "sco_api_error", "internal_error"]},
+            "code": {"type": "string", "enum": ["invalid_parameter", "invalid_body", "invalid_json", "invalid_ubl", "unauthorized", "not_found", "item_not_found", "no_eligible_lot", "despatch_advice_not_found", "issue_not_found", "method_not_allowed", "not_acceptable", "insufficient_stock", "unsupported_media_type", "unknown_product", "sco_api_error", "internal_error"]},
             "message": {"type": "string"},
             "details": {"type": "array", "items": {"$ref": "#/definitions/ErrorDetail"}},
             "plan": {"$ref": "#/definitions/PickPlan"}
@@ -884,6 +902,20 @@ XData OpenAPI [ MimeType = application/json ]
             }
           }
         }
+      }
+    },
+    "Issue": {
+      "type": "object",
+      "required": ["uid", "status", "severity", "description", "triggerObjectId", "impactedObjectType", "impactedObjectId"],
+      "properties": {
+        "uid": {"type": "string"},
+        "status": {"type": "string", "description": "open or closed"},
+        "severity": {"type": "integer", "description": "1 act today, 2 this week, 3 plan ahead"},
+        "description": {"type": "string", "description": "The suggested action"},
+        "triggerType": {"type": "string"},
+        "triggerObjectId": {"type": "string", "description": "FEFOExpiryRisk for a lot in stock, FEFODespatchAdvice for a lot on the way"},
+        "impactedObjectType": {"type": "string", "description": "ProductInventory or SupplyShipment"},
+        "impactedObjectId": {"type": "string"}
       }
     },
     "DespatchAdviceLot": {

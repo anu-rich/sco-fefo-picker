@@ -238,6 +238,21 @@ ClassMethod syncExpiryRiskIssues(dryRun As %Boolean) As %DynamicObject
 	}
 }
 
+/// GET /issues/{uid}: the issue as SCO has it now. Only issues that this application raised, so the API shows
+/// nothing else of SCO.
+ClassMethod getIssue(uid As %String) As %DynamicObject
+{
+	try {
+		set uid = $get(uid), prefix = ##class(FEFO.Risk.Issues).#PREFIX, code = 404
+		set issue = $select($extract(uid, 1, $length(prefix)) = prefix:##class(FEFO.Risk.Issues).Issue(uid, .code), 1:"")
+		if $isobject(issue) return issue
+		if code = 404 return ..Fail(##class(FEFO.API.Errors).Object(404, "issue_not_found", "This application has raised no SCO issue "_uid, [{"in":"path", "name":"uid", "message":("unknown issue "_uid)}]))
+		return ..Fail(##class(FEFO.API.Errors).Object(502, "sco_api_error", "SCO's issue API did not answer as expected: HTTP "_code))
+	} catch ex {
+		return ..Unexpected(ex)
+	}
+}
+
 // ---- Goods in ----
 
 /// GET /despatch-advices

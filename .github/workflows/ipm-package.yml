@@ -65,7 +65,7 @@ jobs:
         if: always() && steps.package.outcome == 'success'
         run: bash .github/ipm/install-package.sh
 
-      - name: Every URL in the README answers
+      - name: Every URL in the README and in docs/REFERENCE.md answers
         if: always() && steps.install.outcome == 'success'
         run: bash .github/scripts/readme-steps.sh urls
 

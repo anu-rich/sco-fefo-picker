@@ -11,7 +11,7 @@
   const chosen = (a) => !$('supplier').value || a.supplier.id === $('supplier').value;
 
   function arrives(a) {
-    return html(day(a.expectedArrival)) + (a.overdueDays > 0 ? ' <span class="sev sev1" title="estimated ' + html(day(a.estimatedArrival)) +
+    return html(day(a.expectedArrival)) + (a.overdueDays > 0 ? '<br><span class="sev sev1" title="estimated ' + html(day(a.estimatedArrival)) +
       ', not delivered">' + count(a.overdueDays, 'day') + ' overdue</span>' : '');
   }
 

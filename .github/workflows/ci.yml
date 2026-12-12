@@ -46,7 +46,7 @@ jobs:
           docker compose exec -T sco cat /tmp/fefo-after-start.log || true
 
       # The URL and test steps both run after a good install, so one run reports every failure.
-      - name: Every URL in the README answers
+      - name: Every URL in the README and in docs/REFERENCE.md answers
         if: always() && steps.install.outcome == 'success'
         run: bash .github/scripts/readme-steps.sh urls
 

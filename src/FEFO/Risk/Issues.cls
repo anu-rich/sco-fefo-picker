@@ -185,14 +185,20 @@ ClassMethod Close(uid As %String) As %Status
 	quit $$$ERROR($$$GeneralError, "SCO answered the close of "_uid_" with success, but the issue is still "_status)
 }
 
+/// One issue as SCO's Data API reports it, or "" when it answers something else; <var>code</var> is the HTTP status.
+ClassMethod Issue(uid As %String, Output code As %Integer) As %DynamicObject
+{
+	set code = ##class(FEFO.Util.SCORest).Call("GET", ##class(FEFO.Util.SCORest).Prefix()_"/scdata/v1/issues/"_$zconvert(uid, "O", "URL"), , .body, .error)
+	set issue = ""
+	if code = 200 try { set issue = {}.%FromJSON(body) } catch {}
+	quit issue
+}
+
 /// The status of one issue as SCO's Data API reports it.
 ClassMethod IssueStatus(uid As %String) As %String
 {
-	set code = ##class(FEFO.Util.SCORest).Call("GET", ##class(FEFO.Util.SCORest).Prefix()_"/scdata/v1/issues/"_$zconvert(uid, "O", "URL"), , .body, .error)
-	if code '= 200 quit "unknown (HTTP "_code_")"
-	set issue = ""
-	try { set issue = {}.%FromJSON(body) } catch {}
-	quit $select($isobject(issue):issue.status, 1:"unknown")
+	set issue = ..Issue(uid, .code)
+	quit $select($isobject(issue):issue.status, 1:"unknown (HTTP "_code_")")
 }
 
 ClassMethod Expect(method As %String, path As %String, body As %String, codes As %String) As %Status [ Private ]

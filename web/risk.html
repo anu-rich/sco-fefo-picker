@@ -33,12 +33,12 @@
       <div class="tile bad"><div class="value" id="s-expired">...</div><div class="label">units expired</div><div class="note">write off</div></div>
       <div class="tile warn"><div class="value" id="s-soon">...</div><div class="label">units too old to ship</div><div class="note">markdown, outlet or donate</div></div>
       <div class="tile warn"><div class="value" id="s-later">...</div><div class="label">units fine today, not used in time</div><div class="note">promote the baskets that use them</div></div>
-      <div class="tile"><div class="value" id="s-short">...</div><div class="label">units the plan will miss</div><div class="note" id="s-short-note"></div></div>
+      <div class="tile"><div class="value" id="s-short">...</div><div class="label">units missing for the plan</div><div class="note" id="s-short-note"></div></div>
     </section>
 
     <form id="whatif" class="card inline" aria-label="What if">
-      <div><label for="minDays">Shelf life needed to ship</label>
-        <select id="minDays"><option value="21" selected>21 days (rule)</option><option value="14">14 days</option><option value="7">7 days</option><option value="0">until expiry</option></select></div>
+      <div><label for="minDays">Days left to ship</label>
+        <select id="minDays"><option value="21" selected>over 21 (rule)</option><option value="14">over 14</option><option value="7">over 7</option><option value="0">until expiry</option></select></div>
       <div><label for="factor">Demand</label>
         <select id="factor"><option value="0.5">plan &times; 0.5</option><option value="1" selected>as planned</option><option value="1.5">plan &times; 1.5</option><option value="2">plan &times; 2</option></select></div>
       <div><label for="incoming">Lots on the way</label>

@@ -67,7 +67,7 @@ with sync_playwright() as p:
         save('home-phone', page, full_page=True)
 
     def picker():
-        page = open_page(phone, '/fefo/ui/picker.html?product=butter&quantity=300', "document.querySelectorAll('#result .pick').length === 1 && !!document.querySelector('#result table')")
+        page = open_page(phone, '/fefo/ui/picker.html?product=popcorn&quantity=300', "document.querySelectorAll('#result .pick').length === 1 && !!document.querySelector('#result table')")
         save('picker', page, full_page=True)
         page.fill('#product', 'PROD001')
         page.fill('#quantity', '50')
@@ -80,8 +80,9 @@ with sync_playwright() as p:
         save('goods-in', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 1060}, full_page=True)
         save('suppliers', page, clip=part(page, 'h2:has-text("Suppliers")', '#suppliers-total'), full_page=True)
         page.locator('#refuse a[data-issue]').first.click()
-        page.wait_for_selector('#issue-box dl', timeout=30000)
+        page.wait_for_selector('#issue-box dl, #issue-box .error', timeout=30000)
         print(page.inner_text('#issue-box'))
+        assert page.locator('#issue-box dl').count() == 1, 'the issue did not open'
         save('issue', page)
         page.click('#issue-box [data-close]')
         page.select_option('#supplier', label='Golden Oven Bakery')

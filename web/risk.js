@@ -33,7 +33,7 @@
     $('s-soon').textContent = num(s.byReason.tooSoonToShip.units);
     $('s-later').textContent = num(s.byReason.notUsedInTime.units);
     $('s-short').textContent = num(s.shortageUnits);
-    $('s-short-note').textContent = 'of ' + num(s.demandUnits) + ' units the plan needs until ' + day(page.horizon.to);
+    $('s-short-note').textContent = 'of ' + num(s.demandUnits) + ' units it needs by ' + day(page.horizon.to);
     const rows = page.items.map(row).join('');
     $('lots').innerHTML = append ? $('lots').innerHTML + rows : (rows || '<tr><td colspan="8">No lot at risk.</td></tr>');
     nextOffset = page.page.nextOffset;

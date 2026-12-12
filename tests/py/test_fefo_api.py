@@ -293,7 +293,7 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(doc['swagger'], '2.0')
         self.assertEqual(doc['basePath'], '/fefo/api/v1')
         operations = [(p, m) for p, item in doc['paths'].items() for m in item]
-        self.assertEqual(len(operations), 22)
+        self.assertEqual(len(operations), 23)
         self.assertNotIn('x-ISC_DispatchParent', doc['info'])
         status, _, health = get('/health')
         self.assertEqual(doc['info']['version'], health['version'], 'the contract and the module carry one version')
@@ -313,6 +313,7 @@ class ContractTest(unittest.TestCase):
             ('GET', '/expiry-risk', '/expiry-risk?limit=500', None, 200),
             ('GET', '/expiry-risk/products', '/expiry-risk/products', None, 200),
             ('POST', '/expiry-risk/issues', '/expiry-risk/issues?dryRun=true', None, 200),
+            ('GET', '/issues/{uid}', '/issues/FEFO-364c0237-1', None, 200),
             ('GET', '/inventory/expiry', '/inventory/expiry', None, 200),
             ('GET', '/health', '/health', None, 200),
             ('GET', '/as-of', '/as-of', None, 200),
@@ -391,6 +392,16 @@ class SCOTest(unittest.TestCase):
             self.assertEqual(issue['severity'], lot['severity'])
             self.assertEqual(issue['impactedObjectType'], 'ProductInventory')
             self.assertEqual(issue['uid'], lot['issueUid'])
+
+    def test_one_issue_as_sco_has_it(self):
+        for lot in get('/expiry-risk', limit=2)[2]['items']:
+            status, _, body = get('/issues/' + lot['issueUid'])
+            self.assertEqual(status, 200, body)
+            self.assertEqual((body['uid'], body['status'], body['severity'], body['description'], body['impactedObjectId']),
+                             (lot['issueUid'], 'open', lot['severity'], lot['suggestedAction'], lot['lotId']))
+        for uid in ('FEFO-nolot-1', 'OTHER-1'):
+            status, _, body = get('/issues/' + uid)
+            self.assertEqual((status, body['error']['code']), (404, 'issue_not_found'), body)
 
     def test_issue_sync_changes_nothing_when_run_again(self):
         status, _, body = call('POST', API + '/expiry-risk/issues?dryRun=true')

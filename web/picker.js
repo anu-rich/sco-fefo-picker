@@ -42,7 +42,7 @@
       return '<h2 id="skipped">Skipped: ' + count(rows.length, 'older lot') + '</h2><div class="table-wrap"><table class="skipped"><thead><tr>' +
         '<th>Lot</th><th class="num">Units</th><th>Expires</th><th>Why not</th></tr></thead><tbody>' +
         rows.map((l) => '<tr><td class="mono">' + html(l.lot) + '</td><td class="num">' + num(l.available) + '</td><td class="nowrap">' + html(day(l.expirationDate)) +
-          '</td><td>' + (l.skipReason === 'expired' ? 'expired' : 'too old to ship, ' + html(daysLeft(l.daysLeft))) + '</td></tr>').join('') +
+          '</td><td>' + (l.skipReason === 'expired' ? 'expired' : 'too old to ship: ' + html(daysLeft(l.daysLeft))) + '</td></tr>').join('') +
         '</tbody></table></div>';
     } catch (e) {
       return '';
@@ -79,6 +79,7 @@
 
   $('form').addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (document.activeElement) document.activeElement.blur(); // a handheld's keyboard makes room for the answer
     $('error').hidden = true;
     $('choices').hidden = true;
     const quantity = parseInt($('quantity').value, 10);
