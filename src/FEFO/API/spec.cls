@@ -15,7 +15,7 @@ XData OpenAPI [ MimeType = application/json ]
   "swagger": "2.0",
   "info": {
     "title": "FEFO Picker API",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "First-expired-first-out picking for InterSystems Supply Chain Orchestrator. Reads SCO's inventory data (SC_Data.ProductInventory, DemandPlan, BOM, InventoryThreshold, Product) and the suppliers' despatch advices (OASIS UBL 2.x) and answers five questions: what to do today, which lot to pick next, how to split a quantity across lots, which lots the demand plan will not use before they are too old to ship, and which lots on the way to refuse before they are unloaded.\n\nRules. Days left = calendar days from the as-of date to the date of the expiration timestamp. A lot can be picked when it has available stock (quantity minus quantityReserved) and more days left than the minimum shelf life, 21 days by default (the contest's 'too soon to ship within the next 3 weeks'); expired lots (0 days left or fewer) never. FEFO order = expiration timestamp, then lot id; lots without an expiration date come last. Every endpoint uses the application's as-of date (2026-12-11 by default) unless asOf is given, so answers do not change from one day to the next.\n\nErrors always have the shape {\"error\":{\"status\":400,\"code\":\"invalid_parameter\",\"message\":\"...\",\"details\":[...]}}. Lists are paginated with limit and offset and return a page object (and a Link header with rel=next).",
     "license": {"name": "MIT"},
     "x-ISC_DispatchParent": "FEFO.API.DispatchBase"
@@ -41,7 +41,7 @@ XData OpenAPI [ MimeType = application/json ]
         "tags": ["Today"],
         "operationId": "getToday",
         "summary": "What to do today: the lots to refuse at the dock, the expired lots to pull, the lots on their last days, the part to order",
-        "description": "Four answers, always in this order and with these ids. refuse: the lots on the way that would arrive with 21 days or fewer left, their value at the purchase price, and how many of them are on trucks whose estimated arrival is the as-of date or earlier. pull: the expired lots still in stock. lastDays: the lots whose last pick day is the as-of date or the day after and that the demand plan will not use up. order: the part the demand plan runs short of first, the trucks on the way counted, with the units missing within 14 days and by the end of the plan, and the units on open purchase orders that no shipment carries yet. Each answer has an instruction (title), one line of figures (detail) and the page that shows the lots.",
+        "description": "Four answers, always in this order and with these ids. refuse: the lots on the way that would arrive with 21 days or fewer left, their value at the purchase price, and how many of them are on trucks whose estimated arrival is the as-of date or earlier; while the delivery notes generated for this entry are loaded, detail says that they are examples. pull: the expired lots still in stock. lastDays: the lots whose last pick day is the as-of date or the day after and that the demand plan will not use up. order: the part the demand plan runs short of first, the trucks on the way counted, with the units missing within 14 days and by the end of the plan, and the units on open purchase orders that no shipment carries yet. Each answer has an instruction (title), one line of figures (detail) and the page that shows the lots.",
         "parameters": [
           {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"}
         ],
@@ -357,7 +357,7 @@ XData OpenAPI [ MimeType = application/json ]
       "get": {
         "tags": ["Inventory"],
         "operationId": "getInventoryExpiry",
-        "summary": "Lots and units in stock by expiry status, with exact percentages (the '% expiring inventory' tile)",
+        "summary": "Lots, units and value in stock by expiry status, with exact percentages (the '% expiring inventory' tile)",
         "parameters": [
           {"name": "asOf", "in": "query", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2}|today)$", "x-fefo-format": "date-or-today", "description": "One-off as-of date (YYYY-MM-DD or today) instead of the application setting"}
         ],
@@ -1095,14 +1095,16 @@ XData OpenAPI [ MimeType = application/json ]
     },
     "InventoryExpiry": {
       "type": "object",
-      "required": ["asOf", "shipWindowDays", "lots", "units", "unitsInStock", "percent"],
+      "required": ["asOf", "shipWindowDays", "lots", "units", "unitsInStock", "percent", "value", "currency"],
       "properties": {
         "asOf": {"type": "string", "format": "date"},
         "shipWindowDays": {"type": "integer"},
         "lots": {"type": "object", "additionalProperties": {"type": "integer"}},
         "units": {"type": "object", "additionalProperties": {"type": "number"}},
         "unitsInStock": {"type": "number"},
-        "percent": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Share of units in stock per status, two decimals"}
+        "percent": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Share of units in stock per status, two decimals"},
+        "value": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Value of the units per status at the purchase price of their product: value / quantity over its purchase order lines in SCO; products without an order line are left out"},
+        "currency": {"type": "string", "x-nullable": true, "description": "Currency of value; null without a price, mixed when there are several currencies"}
       }
     },
     "Health": {

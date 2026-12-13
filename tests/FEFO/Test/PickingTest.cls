@@ -1,6 +1,6 @@
 Include %occInclude
 
-/// Next lot and pick plans on the contest data (as of 2026-12-11 unless a test says otherwise).
+/// Next lot, pick plans and purchase prices on the contest data (as of 2026-12-11 unless a test says otherwise).
 /// Expected values were computed from the contest CSV files by tests/py/fefo_oracle.py.
 Class FEFO.Test.PickingTest Extends %UnitTest.TestCase
 {
@@ -70,6 +70,29 @@ Method TestLotStatesAddUp()
 	do $$$AssertEquals(soon, 54, "lots too soon to ship")
 	do $$$AssertEquals(ok, 57, "pickable lots")
 	do $$$AssertEquals(empty, 1, "one lot has no stock")
+}
+
+/// What a unit of each part costs, for the value of the stock: in the contest's data one price for every part. One order
+/// line in another currency, and the part has no price any more; the others keep theirs.
+Method TestPurchasePrices()
+{
+	do ##class(FEFO.Core.Inventory).PurchasePrices(.prices)
+	set product = "", count = 0
+	for {
+		set product = $order(prices(product))
+		quit:product=""
+		set count = count + 1
+	}
+	do $$$AssertEquals(count_"|"_$listtostring(prices("PART003"), " ")_"|"_$listtostring(prices("PART007"), " "), "16|4.25 USD|8.5 USD")
+	set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT TOP 1 uid FROM SC_Data.PurchaseOrderLine WHERE productId = 'PART003'")
+	do rs.%Next()
+	set line = rs.%Get("uid")
+	tstart
+	set rs = ##class(%SQL.Statement).%ExecDirect(, "UPDATE SC_Data.PurchaseOrderLine SET valueCurrency = 'EUR' WHERE uid = ?", line)
+	set changed = rs.%SQLCODE_"|"_rs.%ROWCOUNT
+	do ##class(FEFO.Core.Inventory).PurchasePrices(.mixed)
+	trollback 1
+	do $$$AssertEquals(changed_"|"_$get(mixed("PART003"), "?")_"|"_$listtostring(mixed("PART007"), " "), "0|1||8.5 USD")
 }
 
 Method TestPlanOneLot()

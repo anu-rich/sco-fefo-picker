@@ -368,18 +368,20 @@ ClassMethod listSuppliers(asOf As %String, minShelfLifeDays As %Integer, limit A
 // ---- Inventory summary ----
 
 /// GET /inventory/expiry: lots and units by status, computed in SQL with FEFO.AsOfExpiryStatus (the
-/// function the IRIS BI cube uses), with exact percentages of the units in stock.
+/// function the IRIS BI cube uses), with exact percentages of the units in stock, and their value at the purchase price.
 ClassMethod getInventoryExpiry(asOf As %String) As %DynamicObject
 {
 	try {
 		set asOf = ..AsOf()
 		set statuses = $listbuild("Expired", "TooSoonToShip", "OkToShip", "NoExpiryDate")
-		set lots = {}, units = {}, percent = {}, ptr = 0
+		set lots = {}, units = {}, percent = {}, value = {}, currency = "", ptr = 0
 		while $listnext(statuses, ptr, status) {
 			do lots.%Set(status, 0, "number")
 			do units.%Set(status, 0, "number")
+			do value.%Set(status, 0, "number")
 		}
-		set sql = "SELECT FEFO.AsOfExpiryStatus(expirationDate, ?) AS expiryStatus, quantity FROM SC_Data.ProductInventory WHERE quantity > 0"
+		do ##class(FEFO.Core.Inventory).PurchasePrices(.prices)
+		set sql = "SELECT FEFO.AsOfExpiryStatus(expirationDate, ?) AS expiryStatus, productId, quantity FROM SC_Data.ProductInventory WHERE quantity > 0"
 		set rs = ##class(%SQL.Statement).%ExecDirect(, sql, asOf)
 		if rs.%SQLCODE < 0 $$$ThrowStatus($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message))
 		set total = 0
@@ -388,12 +390,23 @@ ClassMethod getInventoryExpiry(asOf As %String) As %DynamicObject
 			do lots.%Set(status, lots.%Get(status) + 1, "number")
 			do units.%Set(status, units.%Get(status) + rs.%Get("quantity"), "number")
 			set total = total + rs.%Get("quantity")
+			set product = $zconvert(rs.%Get("productId"), "U"), price = $select(product = "":"", 1:$get(prices(product)))
+			if price = "" continue
+			do value.%Set(status, value.%Get(status) + ($list(price, 1) * rs.%Get("quantity")), "number")
+			set currency = $select((currency = "") || (currency = $list(price, 2)):$list(price, 2), 1:"mixed")
 		}
 		set ptr = 0
 		while $listnext(statuses, ptr, status) {
 			do percent.%Set(status, $select(total:$fnumber(100 * units.%Get(status) / total, "", 2), 1:0), "number")
+			do value.%Set(status, +$fnumber(value.%Get(status), "", 2), "number")
 		}
-		return {"asOf":(asOf), "shipWindowDays":(##class(FEFO.AsOf).ShipWindowDays()), "lots":(lots), "units":(units), "unitsInStock":(total), "percent":(percent)}
+		set reply = {"asOf":(asOf), "shipWindowDays":(##class(FEFO.AsOf).ShipWindowDays()), "lots":(lots), "units":(units), "unitsInStock":(total), "percent":(percent), "value":(value)}
+		if currency = "" {
+			do reply.%Set("currency", "", "null")
+		} else {
+			set reply.currency = currency
+		}
+		return reply
 	} catch ex {
 		return ..Unexpected(ex)
 	}

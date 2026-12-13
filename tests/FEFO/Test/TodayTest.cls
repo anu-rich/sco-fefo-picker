@@ -13,6 +13,23 @@ Method TestTheAnswersOnDec11()
 	}
 }
 
+/// The delivery notes that the install loads are examples of this entry, and the answer says so, with lots to refuse or
+/// without any. A supplier's own notes, received over the API, are not. (Nothing is asserted inside the transaction: the
+/// record of an assertion would be rolled back with it.)
+Method TestWhoseTheDeliveryNotesAre()
+{
+	set said = "The delivery notes are this entry's own examples."
+	do $$$AssertTrue(##class(FEFO.Core.Today).Refuse("2026-12-11", 21).detail [ said, "the notes of the install")
+	do $$$AssertTrue(##class(FEFO.Core.Today).Refuse("2026-12-01", 0).detail [ said, "also when no lot is to be refused")
+	tstart
+	set rs = ##class(%SQL.Statement).%ExecDirect(, "UPDATE FEFO_Data.DespatchAdvice SET Source = 'api'")
+	set changed = rs.%SQLCODE_"|"_rs.%ROWCOUNT, detail = ##class(FEFO.Core.Today).Refuse("2026-12-11", 21).detail
+	trollback 1
+	do $$$AssertEquals(changed, "0|110", "every note as if it had come over the API")
+	do $$$AssertEquals(detail, "3,004 units, USD 20,706 at purchase price, would arrive too old to ship. 8 of the lots are on trucks expected today or already past their ETA.")
+	do $$$AssertTrue(##class(FEFO.Core.Today).Refuse("2026-12-11", 21).detail [ said, "put back")
+}
+
 /// Nothing to refuse, pull, promote or order: each answer says so.
 Method TestNothingToDo()
 {

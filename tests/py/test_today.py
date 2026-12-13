@@ -68,7 +68,8 @@ class TodayTest(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertEqual([(a['title'], a['detail']) for a in body['answers']], [
             ('Refuse 17 lots at the dock',
-             '3,004 units, USD 20,706 at purchase price, would arrive too old to ship. 8 of the lots are on trucks expected today or already past their ETA.'),
+             '3,004 units, USD 20,706 at purchase price, would arrive too old to ship. 8 of the lots are on trucks expected today or already past their ETA. '
+             "The delivery notes are this entry's own examples."),
             ('Pull 8 expired lots', '5,091 units past their date, still in stock.'),
             ('Ship or promote 2 lots by tomorrow',
              'Peppermint Bark: 1,503 units, last day today. Roasted Cinnamon Almonds: 1,804 units, last day tomorrow. After that no store takes them.'),

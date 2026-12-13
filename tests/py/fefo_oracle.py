@@ -8,6 +8,8 @@ ones docs/REFERENCE.md states:
 * a lot can be picked when it has stock and more days left than the minimum shelf life (21 by default,
   the contest's "too soon to ship within the next 3 weeks"); expired lots (0 days left or fewer) never;
 * FEFO order = expiration timestamp, then lot id;
+* a lot in stock is worth its quantity at the purchase price of its product, the value / quantity of the product's
+  purchase order lines, which is the same in every one of them;
 * the demand plan is spread over each period, day i of an N-day period getting
   floor((i+1)*Q/N) - floor(i*Q/N) baskets, and only days on or after the as-of date count;
 * baskets are exploded through the BOM (alternate lines ignored); each day, each part's demand is
@@ -79,6 +81,16 @@ def thresholds():
             for r in _rows('inventoryThresholds.csv')}
 
 
+def purchase_prices():
+    """{product id: (price per unit, currency)}. Fails when two order lines of a product have different prices: then a lot
+    in stock, which names no order line, would have no single value."""
+    out = {}
+    for r in _rows('purchaseOrderLines.csv'):
+        price = (float(r['Value']) / float(r['Quantity']), r['Currency'])
+        assert out.setdefault(r['ProductId'], price) == price, (r['ID'], price, out[r['ProductId']])
+    return out
+
+
 def days_left(lot, as_of):
     if lot['expiryDate'] is None:
         return None
@@ -117,19 +129,24 @@ def next_lot(product, as_of, min_days=MIN_SHELF_LIFE_DAYS, site=None):
 
 
 def expiry_summary(as_of, min_days=MIN_SHELF_LIFE_DAYS):
-    """Lots and units in stock by status, plus the share of units expiring within the window."""
+    """Lots, units and value in stock by status, plus the share of units expiring within the window."""
+    prices = purchase_prices()
     count = defaultdict(int)
     units = defaultdict(float)
+    value = defaultdict(float)
     for lot in lots():
         if lot['quantity'] <= 0:
             continue
         s = status(lot, as_of, min_days)
         count[s] += 1
         units[s] += lot['quantity']
+        value[s] += lot['quantity'] * prices[lot['product']][0]
     total = sum(units.values())
     return {
         'lots': dict(count),
         'units': dict(units),
+        'value': {s: round(amount, 2) for s, amount in value.items()},
+        'currencies': {currency for _, currency in prices.values()},
         'unitsInStock': total,
         'expiringPercent': 100.0 * units['TooSoonToShip'] / total if total else 0.0,
         'expiredPercent': 100.0 * units['Expired'] / total if total else 0.0,

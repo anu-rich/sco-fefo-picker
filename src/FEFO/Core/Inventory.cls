@@ -9,6 +9,7 @@ Include %occInclude
 /// (21 by default: the contest's "too soon to ship within the next 3 weeks"); expired lots never.
 /// Lots without an expiration date can always be picked.</li>
 /// <li>FEFO order: earliest expiration timestamp first, lots without an expiration date last, then lot id.</li>
+/// <li>The value of a lot in stock is its quantity at the purchase price of its product (<method>PurchasePrices</method>).</li>
 /// </ul>
 Class FEFO.Core.Inventory
 {
@@ -170,6 +171,23 @@ ClassMethod Threshold(productId As %String, site As %String = "") As %DynamicObj
 	do ..Check(rs)
 	if 'rs.%Next() || 'rs.%Get("n") quit ""
 	quit {"lower":(+rs.%Get("lowq")), "upper":(+rs.%Get("highq"))}
+}
+
+/// What a unit of each product costs: <var>prices</var>(product id in upper case) = $lb(price, currency). The same rule as
+/// for a lot on a truck (<class>FEFO.Inbound.GoodsIn</class>), value / quantity of the purchase order line; SCO's stock does
+/// not say which order line a lot came with, so here it is all order lines of the product together. In the contest's data
+/// every product has one price in all its lines. A product without an order line, or bought in several currencies, has none.
+ClassMethod PurchasePrices(Output prices)
+{
+	kill prices
+	set sql = "SELECT productId, valueCurrency, SUM(""value"") AS amount, SUM(quantity) AS units FROM SC_Data.PurchaseOrderLine WHERE ""value"" IS NOT NULL AND quantity > 0 GROUP BY productId, valueCurrency"
+	set rs = ##class(%SQL.Statement).%ExecDirect(, sql)
+	do ..Check(rs)
+	while rs.%Next() {
+		set product = $zconvert(rs.%Get("productId"), "U")
+		if (product = "") || (rs.%Get("valueCurrency") = "") continue
+		set prices(product) = $select($data(prices(product)):"", 1:$listbuild(rs.%Get("amount") / rs.%Get("units"), rs.%Get("valueCurrency")))
+	}
 }
 
 /// Throw when an SQL statement failed.

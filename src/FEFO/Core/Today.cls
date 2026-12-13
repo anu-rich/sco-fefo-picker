@@ -26,29 +26,33 @@ ClassMethod Answers(asOf As %String = "") As %DynamicObject
 }
 
 /// The lots to refuse at the dock, their value at the purchase price, and how many of them can arrive today
-/// because the estimated arrival (ETA) of their truck is the as-of date or earlier.
+/// because the estimated arrival (ETA) of their truck is the as-of date or earlier. The delivery notes that the install
+/// loads are generated for this entry: while any of them is for a shipment on the way, the answer says so (the goods-in
+/// page goes by the same mark, their source).
 ClassMethod Refuse(asOf As %String, minDays As %Integer) As %DynamicObject
 {
 	set answer = {"id":"refuse", "title":"", "detail":"", "page":"goods-in.html", "lots":0, "units":0, "refusedValue":0}
 	do answer.%Set("currency", "", "null")
-	set answer.arrivingToday = 0, shipments = 0
+	set answer.arrivingToday = 0, shipments = 0, whose = ""
 	set iter = ##class(FEFO.Inbound.GoodsIn).List(asOf, minDays).%GetIterator()
 	while iter.%GetNext(.k, .check) {
 		if 'check.incoming continue
 		set shipments = shipments + 1, totals = check.summary
+		if $extract(check.source, 1, 5) = "file:" set whose = " The delivery notes are this entry's own examples."
 		set answer.lots = answer.lots + totals.refusedLots, answer.units = answer.units + totals.refusedUnits
 		do ##class(FEFO.Inbound.GoodsIn).AddValue(answer, totals.refusedValue, totals.currency)
 		if check.expectedArrival = asOf set answer.arrivingToday = answer.arrivingToday + totals.refusedLots
 	}
 	if 'answer.lots {
 		set answer.title = "No lot to refuse at the dock"
-		set answer.detail = $select(shipments:"Every lot on the "_..Count(shipments, "shipment")_" on the way arrives with more than "_minDays_" days left.", 1:"No delivery note of a shipment on the way has been received.")
+		set answer.detail = $select(shipments:"Every lot on the "_..Count(shipments, "shipment")_" on the way arrives with more than "_minDays_" days left."_whose, 1:"No delivery note of a shipment on the way has been received.")
 		quit answer
 	}
 	set answer.title = "Refuse "_..Count(answer.lots, "lot")_" at the dock"
 	set money = $select((answer.currency = "") || (answer.currency = "mixed"):"", 1:", "_##class(FEFO.Core.Text).Money(answer.refusedValue, answer.currency)_" at purchase price,")
 	set answer.detail = ..Count(answer.units, "unit")_money_" would arrive too old to ship."
 	if answer.arrivingToday set answer.detail = answer.detail_" "_answer.arrivingToday_" of the lots "_$select(answer.arrivingToday = 1:"is on a truck", 1:"are on trucks")_" expected today or already past their ETA."
+	set answer.detail = answer.detail_whose
 	quit answer
 }
 

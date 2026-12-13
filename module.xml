@@ -3,7 +3,7 @@
   <Document name="sco-fefo-picker.ZPM">
     <Module>
       <Name>sco-fefo-picker</Name>
-      <Version>1.2.0</Version>
+      <Version>1.3.0</Version>
       <Description>First expired, first out for InterSystems Supply Chain Orchestrator (SCO). Reads the suppliers' delivery notes (OASIS UBL 2.1 despatch advices) before the trucks arrive and tells goods-in which lots to refuse; names the next lot to pick, never expired or too close to expiry to ship; plays the demand plan forward in Embedded Python to find the lots that will not be used in time. A contract-first REST API (OpenAPI 2.0), SCO issues, Business KPIs, an IRIS BI dashboard, pages for a handheld and for the warehouse manager. Downloads the contest dataset at install.</Description>
       <Keywords>supply chain orchestrator,sco,fefo,inventory,expiry,suppliers,ubl,despatch advice,goods in,openapi,rest,embedded python,iris bi,kpi</Keywords>
       <Author>

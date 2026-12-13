@@ -224,6 +224,18 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(body['percent']['TooSoonToShip'], 52.59)
         self.assertEqual(body['unitsInStock'], expected['unitsInStock'])
 
+    def test_the_value_of_the_stock(self):
+        """At the purchase price, like the lots on the trucks: the line under the title of the home page."""
+        for as_of in (AS_OF, '2026-12-01', '2026-12-20', '2027-01-10'):
+            with self.subTest(as_of=as_of):
+                status, _, body = get('/inventory/expiry', asOf=as_of)
+                self.assertEqual(status, 200, body)
+                expected = oracle.expiry_summary(as_of)
+                self.assertEqual({key: amount for key, amount in body['value'].items() if amount}, expected['value'])
+                self.assertEqual({body['currency']}, expected['currencies'])
+        status, _, body = get('/inventory/expiry')
+        self.assertEqual((body['units']['TooSoonToShip'], body['value']['TooSoonToShip'], body['currency']), (64569, 344561, 'USD'))
+
     def test_items_match_the_oracle(self):
         items, first = all_pages('/items')
         self.assertEqual(len(items), len(oracle.products()))
