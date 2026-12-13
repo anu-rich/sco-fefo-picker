@@ -79,8 +79,8 @@ SC> do ##class(FEFO.Setup).Verify()
 `AfterStart` deploys the KPIs and raises the issues through SCO's REST API; `Verify` prints one line per check, with PASS or
 FAIL. Then open `/fefo/ui/`. CI runs these three commands with
 [the package of every push to `main`](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ipm-package.yml) in a fresh SCO
-container; version 1.2.0 was installed from the community registry the same way
-([run 49017936271](https://github.com/anu-rich/sco-fefo-picker/actions/runs/49017936271)).
+container; version 1.3.0 was installed from the community registry the same way
+([run 49103195262](https://github.com/anu-rich/sco-fefo-picker/actions/runs/49103195262)).
 [Details](#ipm-details), also for an instance with its own data.
 
 ### IPM details
