@@ -75,7 +75,7 @@ The last command returns when everything is ready: after about two minutes on Gi
 <!-- /ci:urls -->
 
 CI runs exactly these commands on a clean machine with every push to `main`, asks all
-[22 addresses](docs/INSTALL.md#all-addresses), and runs the tests:
+[22 addresses](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md#all-addresses), and runs the tests:
 
 <!-- ci:test -->
 ```bash
@@ -89,7 +89,7 @@ The second command compares the answers with [`fefo_oracle.py`](tests/py/fefo_or
 
 More: [install, addresses, tests, troubleshooting](docs/INSTALL.md) · [architecture](docs/ARCHITECTURE.md) ·
 [reference: API, rules, UBL, licences](docs/REFERENCE.md). Is `scbiAPI.disp` or `SC.Core.Analytics.SAM.samAPI.disp` not in your
-class list? Nothing is missing: they are [SCO's own REST classes](docs/REFERENCE.md#scos-own-rest-classes).
+class list? Nothing is missing: they are [SCO's own REST classes](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#scos-own-rest-classes).
 
 ## Bonus table
 
@@ -97,13 +97,13 @@ The contest's template; + marks a claimed bonus.
 
 | Bonus Title | Proof | Added |
 |---|---|:---:|
-| Build Your Own Dataset | [`data/own/`](data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](docs/REFERENCE.md#the-own-dataset) | + |
-| Business Intelligence Visualization | [`powerbi/`](powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](powerbi/README.md#what-it-shows) | + |
+| Build Your Own Dataset | [`data/own/`](data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-own-dataset) | + |
+| Business Intelligence Visualization | [`powerbi/`](powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md#what-it-shows) | + |
 | Embedded Python | [`python/fefo_risk.py`](python/fefo_risk.py), run by [`FEFO.Risk.Simulation`](src/FEFO/Risk/Simulation.cls): which lots the demand plan will not use in time | + |
 | Docker Container Usage | [`docker-compose.yml`](docker-compose.yml) and [`Dockerfile`](Dockerfile); commands in [Install](#install), a warehouse task in [Sam's Monday](#sams-monday-in-5-minutes) | + |
-| IPM Package Deployment | `zpm "install sco-fefo-picker"`, and how to check it: [IPM](docs/INSTALL.md#ipm) | + |
+| IPM Package Deployment | `zpm "install sco-fefo-picker"`, and how to check it: [IPM](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md#ipm) | + |
 | Online Demo | https://fefo-picker.developer.iris-cloud.app/ on InterSystems Developer Cloud, no login. Calls that change data are switched off, so every visitor sees the same; the IRIS BI dashboard is shown as a picture | + |
-| Implement an InterSystems Community Idea | [DP-I-165 OASIS UBL integration example](https://ideas.intersystems.com/ideas/DP-I-165), and [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767); how they help Sam: [The community ideas](docs/REFERENCE.md#the-community-ideas) | + |
+| Implement an InterSystems Community Idea | [DP-I-165 OASIS UBL integration example](https://ideas.intersystems.com/ideas/DP-I-165), and [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767); how they help Sam: [The community ideas](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-community-ideas) | + |
 | Find a Bug in Supply Chain Orchestrator | [#50](https://github.com/intersystems-community/sco-bug-reports/issues/50): POST silently drops fields it does not know; [#47](https://github.com/intersystems-community/sco-bug-reports/issues/47): a custom object takes over the built-in `/billofmaterials` path. Both with steps to reproduce | + |
 | Complete the Survey | answered for this project on 2026-12-09 | + |
 | First Article on Developer Community |  |  |
@@ -123,7 +123,7 @@ Total: 26 points (dataset 3, Power BI 3, Embedded Python 3, Docker 2, IPM 2, dem
 - **One task of four.** Late suppliers and the single screen appear only as far as goods-in needs them. Damp air is not here:
   [Humidity Guard](https://github.com/anu-rich/sco-humidity-guard) is built for it.
 - **One date.** Everything is computed for 2026-12-11. Your own installation can be set to
-  [another date](docs/REFERENCE.md#the-as-of-date).
+  [another date](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-as-of-date).
 - **The online demo only reads.** Calls that change data are switched off, and the IRIS BI dashboard is a picture.
 - **Of UBL it reads the DespatchAdvice only**, and the API documentation page does not cover hand-written `%CSP.REST` classes.
 - **Docker Desktop on Windows and macOS was not tested**, only GitHub's ubuntu-24.04 runner (Docker 28, Compose 2.38, amd64).
@@ -133,4 +133,4 @@ Total: 26 points (dataset 3, Power BI 3, Embedded Python 3, Docker 2, IPM 2, dem
 ## License
 
 MIT, see [LICENSE](LICENSE). The contest dataset keeps its own MIT licence ([`data/contest/LICENSE`](data/contest/LICENSE)).
-Other sources and their licences: [docs/REFERENCE.md](docs/REFERENCE.md#sources-in-full).
+Other sources and their licences: [docs/REFERENCE.md](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#sources-in-full).

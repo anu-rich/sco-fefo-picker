@@ -140,6 +140,9 @@ class FiguresTest(unittest.TestCase):
 
 class LinksTest(unittest.TestCase):
 
+    # Open Exchange shows a copy of the README and breaks relative links into a section of another file: those are written in full.
+    OURS = 'https://github.com/anu-rich/sco-fefo-picker/blob/main/'
+
     @staticmethod
     def anchors(text):
         """The anchors GitHub gives the headings of a document."""
@@ -152,11 +155,14 @@ class LinksTest(unittest.TestCase):
         for name in DOCUMENTS:
             text = text_of(name)
             for target in re.findall(r'\]\(([^)\s]+)\)', text) + re.findall(r'src="([^"]+)"', text):
-                if re.match(r'https?://', target):
+                if re.match(r'https?://', target) and not target.startswith(self.OURS):
                     continue
                 with self.subTest(document=name, link=target):
-                    path, _, anchor = target.partition('#')
-                    file = os.path.normpath(os.path.join(ROOT, os.path.dirname(name), urllib.parse.unquote(path))) if path else os.path.join(ROOT, name)
+                    path, _, anchor = target.removeprefix(self.OURS).partition('#')
+                    folder = '' if target.startswith(self.OURS) else os.path.dirname(name)
+                    file = os.path.normpath(os.path.join(ROOT, folder, urllib.parse.unquote(path))) if path else os.path.join(ROOT, name)
+                    if name == 'README.md':
+                        self.assertFalse(path and anchor and not target.startswith(self.OURS), 'breaks on Open Exchange: write it in full')
                     self.assertTrue(os.path.exists(file), 'no such file')
                     if anchor:
                         self.assertIn(anchor, self.anchors(text_of(os.path.relpath(file, ROOT))))
@@ -179,7 +185,7 @@ class AddressesTest(unittest.TestCase):
 
     def test_every_address_is_one_that_ci_asks(self):
         every = self.asked('docs/INSTALL.md')
-        self.assertIn(f'asks all [{len(every)} addresses](docs/INSTALL.md#all-addresses)', ' '.join(text_of('README.md').split()))
+        self.assertIn(f'asks all [{len(every)} addresses]({LinksTest.OURS}docs/INSTALL.md#all-addresses)', ' '.join(text_of('README.md').split()))
         self.assertIn(f'-ge {len(every)} ]', text_of('.github/scripts/readme-steps.sh'))
         self.assertLessEqual(self.asked('README.md'), every)
         for name in DOCUMENTS:
