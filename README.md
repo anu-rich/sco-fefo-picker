@@ -87,8 +87,8 @@ python3 -m unittest discover -s tests/py -v
 The second command compares the answers with [`fefo_oracle.py`](tests/py/fefo_oracle.py) and
 [`ubl_oracle.py`](tests/py/ubl_oracle.py), separate programs that compute them from the raw files.
 
-More: [install, addresses, tests, troubleshooting](docs/INSTALL.md) · [architecture](docs/ARCHITECTURE.md) ·
-[reference: API, rules, UBL, licences](docs/REFERENCE.md). Is `scbiAPI.disp` or `SC.Core.Analytics.SAM.samAPI.disp` not in your
+More: [install, addresses, tests, troubleshooting](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md) · [architecture](docs/ARCHITECTURE.md) ·
+[reference: API, rules, UBL, licences](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md). Is `scbiAPI.disp` or `SC.Core.Analytics.SAM.samAPI.disp` not in your
 class list? Nothing is missing: they are [SCO's own REST classes](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#scos-own-rest-classes).
 
 ## Bonus table
@@ -97,8 +97,8 @@ The contest's template; + marks a claimed bonus.
 
 | Bonus Title | Proof | Added |
 |---|---|:---:|
-| Build Your Own Dataset | [`data/own/`](data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-own-dataset) | + |
-| Business Intelligence Visualization | [`powerbi/`](powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md#what-it-shows) | + |
+| Build Your Own Dataset | [`data/own/`](https://github.com/anu-rich/sco-fefo-picker/blob/main/data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-own-dataset) | + |
+| Business Intelligence Visualization | [`powerbi/`](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md#what-it-shows) | + |
 | Embedded Python | [`python/fefo_risk.py`](python/fefo_risk.py), run by [`FEFO.Risk.Simulation`](src/FEFO/Risk/Simulation.cls): which lots the demand plan will not use in time | + |
 | Docker Container Usage | [`docker-compose.yml`](docker-compose.yml) and [`Dockerfile`](Dockerfile); commands in [Install](#install), a warehouse task in [Sam's Monday](#sams-monday-in-5-minutes) | + |
 | IPM Package Deployment | `zpm "install sco-fefo-picker"`, and how to check it: [IPM](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md#ipm) | + |
@@ -132,5 +132,5 @@ Total: 26 points (dataset 3, Power BI 3, Embedded Python 3, Docker 2, IPM 2, dem
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The contest dataset keeps its own MIT licence ([`data/contest/LICENSE`](data/contest/LICENSE)).
+MIT, see [LICENSE](https://github.com/anu-rich/sco-fefo-picker/blob/main/LICENSE). The contest dataset keeps its own MIT licence ([`data/contest/LICENSE`](data/contest/LICENSE)).
 Other sources and their licences: [docs/REFERENCE.md](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#sources-in-full).

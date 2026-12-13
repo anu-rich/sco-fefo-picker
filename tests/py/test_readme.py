@@ -140,7 +140,8 @@ class FiguresTest(unittest.TestCase):
 
 class LinksTest(unittest.TestCase):
 
-    # Open Exchange shows a copy of the README and breaks relative links into a section of another file: those are written in full.
+    # Open Exchange shows a copy of the README and puts the address of the repository before every relative link, as plain text, also inside
+    # longer links: a relative link that is a part of another link is therefore written in full.
     OURS = 'https://github.com/anu-rich/sco-fefo-picker/blob/main/'
 
     @staticmethod
@@ -161,13 +162,18 @@ class LinksTest(unittest.TestCase):
                     path, _, anchor = target.removeprefix(self.OURS).partition('#')
                     folder = '' if target.startswith(self.OURS) else os.path.dirname(name)
                     file = os.path.normpath(os.path.join(ROOT, folder, urllib.parse.unquote(path))) if path else os.path.join(ROOT, name)
-                    if name == 'README.md':
-                        self.assertFalse(path and anchor and not target.startswith(self.OURS), 'breaks on Open Exchange: write it in full')
                     self.assertTrue(os.path.exists(file), 'no such file')
                     if anchor:
                         self.assertIn(anchor, self.anchors(text_of(os.path.relpath(file, ROOT))))
                 checked += 1
         self.assertGreater(checked, 80)
+
+    def test_no_relative_link_is_a_part_of_another_one(self):
+        targets = set(re.findall(r'\]\(([^)\s]+)\)', text_of('README.md')))
+        for target in targets:
+            if not re.match(r'https?://|#', target):
+                with self.subTest(link=target):
+                    self.assertEqual([other for other in targets if target != other and target in other], [], 'write it in full')
 
 
 class AddressesTest(unittest.TestCase):
