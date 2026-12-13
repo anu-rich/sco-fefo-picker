@@ -79,7 +79,7 @@
 
 | What | Where |
 |---|---|
-| The most logic | [`FEFO.Inbound.UBL`](../src/FEFO/Inbound/UBL.cls) and [`GoodsIn`](../src/FEFO/Inbound/GoodsIn.cls): standard delivery notes checked against SCO's shipments; [`python/fefo_risk.py`](../python/fefo_risk.py): the day-by-day simulation in Embedded Python |
+| Core logic | [`FEFO.Inbound.UBL`](../src/FEFO/Inbound/UBL.cls) and [`GoodsIn`](../src/FEFO/Inbound/GoodsIn.cls): standard delivery notes checked against SCO's shipments; [`python/fefo_risk.py`](../python/fefo_risk.py): the day-by-day simulation in Embedded Python |
 | The install, checked | [Install](../README.md#install): three commands; [CI](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ci.yml) runs exactly these on a clean machine with every push to `main` |
 | For other developers | [the contract](../src/FEFO/API/spec.cls), one error shape, a [Bruno collection](../bruno), `zpm "install sco-fefo-picker"`; [`DispatchBase`](../src/FEFO/API/DispatchBase.cls) gives any spec-first API its documentation page |
 | The figures, checked | they are recomputed from the raw files by separate programs in [`tests/py`](../tests/py) |

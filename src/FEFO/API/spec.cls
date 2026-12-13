@@ -1103,7 +1103,7 @@ XData OpenAPI [ MimeType = application/json ]
         "units": {"type": "object", "additionalProperties": {"type": "number"}},
         "unitsInStock": {"type": "number"},
         "percent": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Share of units in stock per status, two decimals"},
-        "value": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Value of the units per status at the purchase price of their product: value / quantity over its purchase order lines in SCO; products without an order line are left out"},
+        "value": {"type": "object", "additionalProperties": {"type": "number"}, "description": "Value of the units per status at the purchase price of their product: value / quantity over its purchase order lines in SCO; products without an order line, or with order lines in several currencies, are left out"},
         "currency": {"type": "string", "x-nullable": true, "description": "Currency of value; null without a price, mixed when there are several currencies"}
       }
     },

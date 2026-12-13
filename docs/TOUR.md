@@ -4,6 +4,8 @@ The long version of [Sam's Monday in 5 minutes](../README.md#sams-monday-in-5-mi
 [online demo](https://fefo-picker.developer.iris-cloud.app/) (no login) or in your own installation
 (http://localhost:52773/fefo/ui/).
 
+What FEFO Picker does:
+
 - Some cookies are too old to ship on the day they arrive. FEFO Picker stops them at the dock, lot by lot.
 - On the shelf it names the next lot to pick: oldest first, never expired, never inside the three-week shipping window.
 - It plays the demand plan forward and shows which good lots will not be used in time, while there is still time to act.

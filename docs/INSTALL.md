@@ -12,9 +12,10 @@ The three commands are in the [README](../README.md#install).
 
 You need Docker with Compose v2.1.1 or later, and internet access for the first build. All images are public, no login.
 
-The last command returns when everything is ready: after about two minutes on GitHub's runner (1:41 to 3:19 in 27 runs). With a
-slower connection the SCO image takes longer the first time: 1.6 GB to download, 3.9 GB unpacked. The build downloads the
-contest's CSV files from a pinned commit, checks their SHA-256 sums, and receives the 110 delivery notes.
+The last of the three commands returns when everything is ready: after about two minutes on GitHub's runner (in 60 runs 1:41
+to 4:23, median 2:10). With a slower connection the SCO image takes longer the first time: 1.6 GB to download, 3.9 GB
+unpacked. The build downloads the contest's CSV files from a pinned commit, checks their SHA-256 sums, and receives the 110
+delivery notes.
 
 Tested on GitHub's ubuntu-24.04 runner (Docker 28, Compose 2.38, amd64). Docker Desktop on Windows and macOS was not tested.
 

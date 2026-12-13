@@ -199,7 +199,7 @@ with sync_playwright() as p:
     scroll_to(page, 'h2:has-text("Lots, most urgent first")')
     point(page, '#lots tr:nth-child(3) td:nth-child(7)')
     time.sleep(5)
-    say(page, 'Would a softer rule save them? If stores took goods until their last day, 90,771 units would still be lost.')
+    say(page, 'A softer rule? If stores took goods until their last day, 90,771 units would still be lost.')
     page.evaluate('() => window.scrollTo({ top: 0, behavior: "smooth" })')
     page.wait_for_timeout(800)
     point(page, '#minDays')
