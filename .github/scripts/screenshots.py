@@ -4,7 +4,7 @@
 usage: screenshots.py BASE_URL USER PASSWORD OUTDIR
 
 The application's pages use HTTP Basic authentication; the IRIS BI portal uses its own login form. The words of the
-home page are printed, so that the log shows what the picture says.
+home page are printed, so that the log shows what the picture says; its first line must be in docs/TOUR.md word for word.
 """
 import os
 import pathlib
@@ -63,12 +63,15 @@ with sync_playwright() as p:
         return page
 
     def home():
-        page = open_page(desk, '/fefo/ui/', "document.getElementById('t-risk').textContent.includes('%') && document.querySelectorAll('#answers li').length === 4")
+        page = open_page(desk, '/fefo/ui/', "document.getElementById('t-risk').textContent.includes('%') && document.querySelectorAll('#answers li').length === 4 && !!document.querySelector('#shelf a')")
         print(page.inner_text('main'))
         answers = part(page, '#answers', '#answers')
         save('home', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': answers['y'] + answers['height']})
         page.locator('header.top .chip').evaluate("e => e.style.visibility = 'hidden'")
         save('home-cut', page, clip={'x': 0, 'y': 0, 'width': 1080, 'height': 800})
+        line = page.inner_text('#shelf').replace(page.inner_text('#shelf a'), '').strip()
+        tour = ' '.join((here.parent.parent / 'docs' / 'TOUR.md').read_text(encoding='utf-8').split())
+        assert line in tour, f'docs/TOUR.md does not quote the first line of the page: {line}'
 
     def picker():
         page = open_page(phone, '/fefo/ui/picker.html?product=popcorn&quantity=300', "document.querySelectorAll('#result .pick').length === 1 && !!document.querySelector('#result table')")

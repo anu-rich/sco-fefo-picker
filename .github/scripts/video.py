@@ -124,14 +124,15 @@ with sync_playwright() as p:
 
     page = context.new_page()
     started = time.time()
-    HOME = "document.querySelectorAll('#answers li').length === 4 && document.getElementById('t-risk').textContent.includes('%')"
+    HOME = "document.querySelectorAll('#answers li').length === 4 && !!document.querySelector('#shelf a')"
     GOODS_IN = "!!document.querySelector('#refuse td.mono') && !!document.querySelector('#suppliers button')"
 
     # 1. The question
-    arrive(page, '/fefo/ui/', HOME, '17 lots on the road will arrive too old to ship.')
-    time.sleep(5)
+    arrive(page, '/fefo/ui/', HOME, '64,569 of the 122,783 units on the shelf are too old to ship to a store. They are worth USD 344,561.')
+    point(page, '#shelf', 0.3)
+    time.sleep(6)
     say(page, "Monday morning. Sam's question: what must not come in, what goes out next, what will we lose?", 7)
-    say(page, 'The first answer: refuse 17 lots at the dock. At purchase price they are worth USD 20,706.')
+    say(page, 'The place to stop the next ones is the dock: refuse 17 lots, worth USD 20,706 at purchase price.')
     point(page, '#t-refuse', 0.9)
     time.sleep(5)
     click(page, '#answers li.first .go')
@@ -198,13 +199,13 @@ with sync_playwright() as p:
     scroll_to(page, 'h2:has-text("Lots, most urgent first")')
     point(page, '#lots tr:nth-child(3) td:nth-child(7)')
     time.sleep(5)
-    say(page, 'What if stores took goods with 14 days left? 101,768 units at risk instead of 106,808.')
+    say(page, 'Would a softer rule save them? If stores took goods until their last day, 90,771 units would still be lost.')
     page.evaluate('() => window.scrollTo({ top: 0, behavior: "smooth" })')
     page.wait_for_timeout(800)
     point(page, '#minDays')
-    page.select_option('#minDays', '14')
+    page.select_option('#minDays', '0')
     click(page, '#whatif button[type=submit]')
-    page.wait_for_function("document.getElementById('s-units-note').textContent.startsWith('101,768')", timeout=30000)
+    page.wait_for_function("document.getElementById('s-units-note').textContent.startsWith('90,771')", timeout=30000)
     time.sleep(6)
 
     # 5. The same in SCO
