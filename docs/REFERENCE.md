@@ -1,49 +1,19 @@
 # FEFO Picker: reference
 
-The details behind the [README](../README.md): every address, the API, the rules, the dataset, the install step, the tests
-and the sources.
+The details behind the [README](../README.md): the API, the rules, the dataset, the community ideas and the sources.
+Every address, IPM, the tests and troubleshooting are in [INSTALL.md](INSTALL.md), the parts and the project layout in
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
-- [All addresses](#all-addresses)
 - [The API](#the-api)
 - [The rules](#the-rules)
 - [How the expiry risk is computed](#how-the-expiry-risk-is-computed)
 - [UBL despatch advices](#ubl-despatch-advices)
 - [The own dataset](#the-own-dataset)
 - [Automatic API documentation](#automatic-api-documentation)
-- [Architecture](#architecture)
+- [The community ideas](#the-community-ideas)
 - [The as-of date](#the-as-of-date)
-- [The install step by step](#the-install-step-by-step)
-- [IPM details](#ipm-details)
-- [The tests](#the-tests)
-- [More troubleshooting](#more-troubleshooting)
 - [SCO's own REST classes](#scos-own-rest-classes)
-- [Project layout](#project-layout)
 - [Sources in full](#sources-in-full)
-
-## All addresses
-
-The README lists the pages. These are the rest; CI checks that every one answers.
-
-<!-- ci:urls -->
-| What | URL |
-|---|---|
-| API console, a page of the application | http://localhost:52773/fefo/ui/api.html |
-| Today's four answers as JSON | http://localhost:52773/fefo/api/v1/today |
-| Suppliers: on time, past the promised date, lots to refuse | http://localhost:52773/fefo/api/v1/suppliers |
-| Lots at expiry risk | http://localhost:52773/fefo/api/v1/expiry-risk |
-| Despatch advices with a lot to refuse | http://localhost:52773/fefo/api/v1/despatch-advices?verdict=refuse |
-| One despatch advice as received (UBL 2.1 XML) | http://localhost:52773/fefo/api/v1/despatch-advices/DA-20261210-f4d42743/document |
-| The OpenAPI 2.0 contract | http://localhost:52773/fefo/api/v1/openapi.json |
-| State of the application | http://localhost:52773/fefo/api/v1/health |
-| SCO Business KPI: share of units expiring within 21 days | http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct |
-| SCO Business KPI: units at risk | http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOUnitsAtRisk |
-| SCO Business KPI: units fine today but not used in time | http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOUnitsNotUsedInTime |
-| SCO issues for lots at risk | http://localhost:52773/api/SC/scdata/v1/issues?triggerObjectId=FEFOExpiryRisk&status=open |
-| Management Portal | http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen?$NAMESPACE=SC |
-<!-- /ci:urls -->
-
-Short links for handhelds: `/fefo/pick`, `/fefo/risk`, `/fefo/goods-in`, `/fefo/api`. The pages and the API share one login.
-A link can open the picker with an answer: `/fefo/ui/picker.html?product=popcorn&quantity=300`.
 
 ## The API
 
@@ -65,7 +35,7 @@ Base URL `http://localhost:52773/fefo/api/v1`, Basic authentication, JSON in and
 | `GET /despatch-advices/{id}/document`, `DELETE /despatch-advices/{id}` | the document as received (`application/xml`); remove it |
 | `GET /suppliers` | per supplier and in total: deliveries on time against the promised date; shipments on the way, those past their ETA and those past the promised date; lots to refuse with units and value |
 | `GET /items`, `GET /items/{id}`, `GET /items/{id}/lots` | items with stock by status, next lot, kit components and buildable kits, thresholds; lots in FEFO order with why each cannot be picked |
-| `GET /inventory/expiry` | lots and units by expiry status with percentages |
+| `GET /inventory/expiry` | lots, units and value (at purchase price) by expiry status, with percentages of the units |
 | `GET /health`, `GET`/`PUT /as-of`, `GET /dataset`, `GET /python`, `GET /openapi.json` | application state, the as-of date, row counts and the dataset's source commit and checksums, Embedded Python, the contract |
 
 Lists take `limit` (1 to 500, default 50) and `offset`, and answer with a `page` object (`limit`, `offset`, `total`,
@@ -107,7 +77,9 @@ A Bruno collection with these and the error cases is in [`bruno/`](../bruno); CI
   arrive any time now. A lot with 21 days or fewer left at arrival is refused.
 - Past the ETA and past the promised date are kept apart: `overdueDays` counts from the ETA, `daysPastPromised` from the date
   the supplier promised. On Dec 11, 48 trucks are past their ETA and 22 past the promised date, 20 of them both.
-- The value of a lot on a truck is its quantity at the purchase price: value / quantity of its purchase order line in SCO.
+- The value of a lot on a truck is its quantity at the purchase price: value / quantity of its purchase order line in SCO. A lot
+  in stock names no order line: it is worth its quantity at the purchase price of its product, value / quantity over all order
+  lines of that product. In the contest's data every product has the same price in all its lines; the tests fail if not.
 - A delivery is late when it arrived more than 8 hours after the time the supplier promised, the limit SCO's own
   `SupplyShipmentCube` uses. In the contest's data every difference is a whole number of days.
 - The contest data has no lot numbers, so a lot in stock is SCO's ProductInventory uid; pages show its first 8 characters. Lots
@@ -210,50 +182,17 @@ that `/docs`, `/openapi.json` and the contract checks (400, 404, 405) answer for
 Not covered: hand-written `%CSP.REST` classes (without an OpenAPI document). The console's assets and example values (PART003 for
 a parameter named `id`, the demo login in its curl commands) come from this module.
 
-## Architecture
+## The community ideas
 
-```
- handheld / browser / WMS / EDI gateway / curl          GitHub Actions (tests)
-              |                                                  |
-              v                                                  v
- webgateway  (Apache + InterSystems Web Gateway, port 52773)
-              |
-              v
- sco  (SCO Community Edition 2026.1-1.7.3, namespace SC)
-   /fefo/ui/ ............ pages (web/): today, goods in, picker, expiry at risk, API console
-   /fefo/api/v1/ ........ FEFO.API.disp  <- generated from FEFO.API.spec (OpenAPI 2.0)
-        |                   extends FEFO.API.DispatchBase: contract checks (FEFO.API.Contract)
-        v
-      FEFO.API.impl ...... one method per operationId
-        |-- FEFO.Core.Today ............................ what to do today, in four answers
-        |-- FEFO.Core.Inventory / Items / Allocator .... lots, FEFO order, pick plans (ObjectScript)
-        |-- FEFO.Inbound.UBL / GoodsIn / Suppliers ..... UBL despatch advices, goods-in check, suppliers (ObjectScript)
-        |-- FEFO.Risk.Simulation ....................... demand simulation (Embedded Python, python/fefo_risk.py)
-        '-- FEFO.Risk.Issues, FEFO.Inbound.Issues ...... SCO issues through /api/SC/scdata/v1/issues
-   SC_Data.ProductInventory, DemandPlan, BOM, InventoryThreshold, Product, Supplier,
-           PurchaseOrder, PurchaseOrderLine, SupplyShipment, SupplyShipmentLine .... (SCO data model)
-   FEFO_Data.DespatchAdvice, DespatchLot .. the received documents and their lots
-   FEFOLotExpiry ........ IRIS BI cube, expiry status as of the as-of date
-   FEFOLotRisk .......... IRIS BI cube on FEFO.Data.LotRisk, the simulation result per lot
-   FEFOExpiringUnitsPct, FEFOExpiredUnits, FEFOLotsTooSoonToShip ... SCO Business KPIs on FEFOLotExpiry
-   FEFOUnitsAtRisk, FEFOUnitsNotUsedInTime ......................... SCO Business KPIs on FEFOLotRisk
-   FEFOSupplierLatePromisedPct ..................................... SCO Business KPI on SCO's SupplyShipmentCube
-   FEFO/Expiry at risk .. IRIS BI dashboard (src/dfi/)
-```
+[DP-I-165 "OASIS UBL integration example"](https://ideas.intersystems.com/ideas/DP-I-165). A lot with 21 days or fewer left can
+never ship to a store; unloaded, it only becomes a write-off on Sam's shelf. The despatch advice names every lot and its expiry
+date while the truck is still on the road, so goods-in can refuse it. `POST /despatch-advices` takes any UBL 2.x DespatchAdvice;
+the elements it reads are [listed here](#ubl-despatch-advices).
 
-- `FEFO.Setup`: install step (called by IPM), container start hook, unit test runner, checks.
-- `FEFO.Data.Contest` downloads the contest dataset at install (pinned commit, SHA-256 checked); `FEFO.Data.Loader` loads it.
-- `FEFO.AsOf`: the as-of date, day arithmetic, cube refresh. `FEFO.KPI.Deploy` validates and deploys `kpi/*.json` through
-  `/api/SC/scbi/v1/kpi/definitions`.
-- `docker/Installer.cls`: the image build step; `docker/after-start.sh`: the start hook.
-- SCO issues: 98 for lots in stock (uid `FEFO-<lot>-<n>`) and 17 for lots on the way (uid
-  `FEFO-IN-<despatch advice>-L<line>-<n>`); the description is the suggested action. The sync runs at every start, after every
-  change of the as-of date, after a despatch advice is received or removed, and every night. It brings both cubes in line too, so
-  the KPI values and the dashboard agree with the issues at once. SCO's own per-minute task synchronizes SCO's cubes only: after
-  another change of the stock, the pages show it at once, the KPIs and the dashboard with the next sync
-  (`POST /fefo/api/v1/expiry-risk/issues` runs it).
-
-<img src="dashboard.png" alt="IRIS BI dashboard FEFO/Expiry at risk: units by expiry status, product and days left; units at risk by reason and product" width="860">
+[DPI-I-767 "Automatically Expose Interactive API Documentation"](https://ideas.intersystems.com/ideas/DPI-I-767). A spec-first API
+that names [`FEFO.API.DispatchBase`](../src/FEFO/API/DispatchBase.cls) as `x-ISC_DispatchParent` gets `/docs`, `/openapi.json` and the
+contract checks with no code of its own. The people who run Sam's scanners can try "which lot next" in a browser. Hand-written
+`%CSP.REST` classes are [not covered](#automatic-api-documentation).
 
 ## The as-of date
 
@@ -262,89 +201,6 @@ The contest data is a snapshot taken on Friday, 2026-12-11, so every "today" use
 `{"value":"2026-12-18"}` while it runs: the cube is rebuilt, the KPIs follow, and the SCO issues are brought in line for the new
 date; trucks whose estimated arrival has passed by then are treated as arriving on that date. With `today` the cube is refreshed
 every night at 00:05. SCO's own built-in cubes, such as `ProductInventoryCube`, use the clock and are not affected.
-
-## The install step by step
-
-`docker compose up -d --build --wait` un-expires the Community Edition's default passwords, installs IPM, and loads this module
-with `zpm "load"`. That compiles the code, generates the REST API from its OpenAPI document, downloads the contest dataset from
-the pinned commit and checks each file's SHA-256, loads it, receives the despatch advices of `data/own/` and loads the IRIS BI
-dashboard. The cubes are built once that install is committed. If the dataset cannot be downloaded, the build stops and says
-which file, from where and why. Each container start applies the as-of date, deploys the Business KPIs through SCO's Analytics
-API and brings the SCO issues in line.
-
-Python 3 is needed only to run the API tests. The SCO image is published for linux/amd64 and linux/arm64; CI tests amd64. To keep
-changes between runs, use `docker compose stop` and `docker compose start`.
-
-## IPM details
-
-`module.xml` makes the application an IPM module: the classes in `src/`, the unit tests in `tests/`, and an install step
-(`FEFO.Setup.Activate`) that copies `web/`, `python/`, `kpi/`, `data/own/` and the dataset manifest, creates the web application,
-downloads and loads the contest dataset, receives the despatch advices and loads the dashboard. The module holds no copy of the
-contest dataset.
-
-`FEFO.Setup.AfterStart` does the work of the container start hook. It calls SCO's REST API, at `http://webgateway` as
-`superuser`/`SYS` unless `SCO_REST_BASE`, `SCO_API_USER` and `SCO_API_PASSWORD` say otherwise, so the predefined passwords must
-not be expired. The install step downloads the contest dataset from GitHub.
-
-The `ipm-registry` workflow installs the published package from the community registry into a fresh SCO container and then runs the
-README's checks; it is started by hand after a release. `ipm-package` does the same with the package built from the commit, on
-every push to `main`.
-
-To install from a folder instead, load the IPM installer in `%SYS`, then enable IPM and load the module in `SC`:
-
-```
-%SYS> do $system.OBJ.Load("/path/to/ipm-installer.xml", "c")
-SC>   zpm "enable -community"
-SC>   zpm "load /path/to/sco-fefo-picker"
-```
-
-If SC_Data already holds that instance's own products or inventory, the install step leaves the demo data out (no contest dataset,
-no despatch advices of `data/own/`), and the API, the pages, the issues and the KPIs work on the instance's own data; CI tests only
-the path with an empty instance.
-
-Observed in this repository's CI builds on SCO Community Edition 2026.1-1.7.3: with IPM installed the default way, straight into
-`SC`, every `zpm "load"` ended in `ERROR #5770`, after `SQLCODE -30` errors (an IPM table not found) from IPM's own embedded SQL;
-with the same IPM version installed in `%SYS` and enabled in `SC`, the module loads. If IPM cannot be downloaded or `zpm "load"`
-fails, the build compiles the sources directly so that the application still works, prints a warning that the module is NOT
-registered with IPM, and the IPM unit test (`FEFO.Test.IPMTest`) fails.
-
-## The tests
-
-- The ObjectScript `%UnitTest` classes in `tests/FEFO/Test/` run inside the container: the as-of rules, the dataset and its
-  checksums, the cube against SQL and after a change of the stock, the next lot and pick plans, the contract checks and the generated API, the documentation and
-  checks of a second API built on the same base class, the UBL reader, the goods-in check and the suppliers, today's answers, the
-  simulation, the SCO issues, IPM, and one run of SCO's per-minute task chain (`SC.Tasks.MasterTask`) that must finish without an
-  error.
-- The Python tests in `tests/py/` call the API, SCO's Data and Analytics APIs and the IRIS BI REST API through the Web Gateway and
-  compare the answers with two oracles, which compute them from the contest CSV files and the despatch advices: every part's next
-  lot on 4 dates under 3 shelf-life rules, 28 pick plans, the simulation on 5 what-ifs, every lot and despatch advice, every
-  supplier for 3 combinations of date and rule, and today's answers on 4 dates. 25 answers (19 of the 23 operations) and 8 error
-  answers are also checked against the schemas of the contract.
-- `test_z_at_once.py` changes things and puts them back: a new as-of date, a despatch advice removed and received again, a lot
-  that leaves the stock and whose issue is closed. It reads five KPIs and two pivots of the dashboard before each change and right
-  after it, because IRIS BI answers a question it has answered before from its result cache.
-- Some need no server: the oracles, the simulation model (against the oracle on 66 what-ifs), the dataset mapping, the despatch
-  advice generator (the documents are exactly what it writes, and every unit of every shipment line in transit is in one), and the
-  figures and links of the README.
-- The UBL schema test validates every document against the OASIS UBL 2.1 schemas. It needs lxml
-  (`python3 -m pip install lxml`) and downloads the schemas; without them it is skipped. CI installs lxml and does not allow the
-  skip.
-
-The tests download the contest dataset into `data/contest/` the first time (same pinned commit and checksums). `BASE_URL`,
-`IRIS_USER` and `IRIS_PASSWORD` point them elsewhere.
-
-## More troubleshooting
-
-| Symptom | What to do |
-|---|---|
-| The build stops with `Image build step failed` | The lines above it name the failing step. |
-| The build log shows `WARNING: ... NOT registered with IPM` | IPM could not be downloaded or `zpm "load"` failed, so the sources were compiled directly: the application works, but `zpm "list"` does not show the module. Check access to pm.community.intersystems.com and rebuild. |
-| 401 Unauthorized | Use `superuser` / `SYS`. If you changed the password in the portal, use the new one; the start hook reads `SCO_API_USER` and `SCO_API_PASSWORD`. |
-| No SCO issues | `GET /fefo/api/v1/health` shows the last issue syncs; `POST /fefo/api/v1/expiry-risk/issues` runs them again. |
-| `POST /despatch-advices` answers 415 | Send the document with `Content-Type: application/xml` (or `text/xml`). |
-| The BI portal answers 403 | Analytics is off on `/csp/sc`; the install step turns it on. Rebuild: `docker compose up -d --build --wait`. |
-| Windows: `/bin/sh^M` or similar errors | The files were checked out with CRLF line endings. `.gitattributes` prevents this for new clones; otherwise run `git config --global core.autocrlf false` and clone again. |
-| Start from scratch | `docker compose down`, then `docker compose up -d --build --wait`. |
 
 ## SCO's own REST classes
 
@@ -357,32 +213,6 @@ specifications (`scbiAPI.spec`, `SC.Core.Analytics.SAM.samAPI.spec`), and its cl
 This module only calls those APIs over HTTP: the KPIs through `scbi`, the issues through `scdata` (and `scbi` to close them); it
 does not use `scsam`. To check the KPIs after the install:
 `curl -u superuser:SYS http://localhost:52773/api/SC/scbi/v1/kpi/values/FEFOExpiringUnitsPct`.
-
-## Project layout
-
-```
-docker-compose.yml     the two services, settings and healthchecks
-Dockerfile             SCO image + this application, installed at build time
-docker/                build step, start hook, Web Gateway image and configuration
-module.xml             IPM module
-src/FEFO/API/          the OpenAPI document (spec), contract checks, implementation, web application
-src/FEFO/Core/         today's answers, lots, items and FEFO allocation (ObjectScript)
-src/FEFO/Inbound/      UBL despatch advices: reader, goods-in check, suppliers, SCO issues
-src/FEFO/Risk/         expiry risk simulation (Embedded Python) and SCO issue sync
-src/FEFO/Data/         dataset download and loader, stored despatch advices, the risk table
-src/FEFO/              as-of date, setup, cubes, KPI deployment
-src/dfi/               IRIS BI pivots and dashboard (DFI)
-python/                Python code run by IRIS: the risk model, the dataset mapping
-kpi/                   SCO Business KPI definitions (JSON)
-data/contest/          the contest dataset's manifest (pinned commit, SHA-256 sums) and licence; no data
-data/own/              the despatch advices (UBL 2.1) and their generator
-web/                   the pages
-bruno/                 Bruno collection for the API
-docs/                  this file, the logo, and the pictures taken by CI (.github/workflows/screenshots.yml)
-tests/FEFO/Test/       ObjectScript unit tests; DocsDemo/ is a second API built on FEFO.API.DispatchBase
-tests/py/              Python tests, the oracles, the HTTP and contract helpers
-.github/               CI: follows the README on a clean runner; the IPM package; pictures; the demo video
-```
 
 ## Sources in full
 

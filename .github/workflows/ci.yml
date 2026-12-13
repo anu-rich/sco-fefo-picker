@@ -1,7 +1,7 @@
 name: ci
 
 # Clean-machine check: on a fresh GitHub-hosted runner, follow README.md literally (clone, build,
-# start), check every URL that it and docs/REFERENCE.md list, then run the README's test commands.
+# start), check every address that it and docs/INSTALL.md list, then run the README's test commands.
 on:
   push:
     branches: [main]
@@ -32,7 +32,7 @@ jobs:
           docker compose version
           python3 --version
 
-      - name: lxml for the UBL schema test (docs/REFERENCE.md, "The tests")
+      - name: lxml for the UBL schema test (docs/INSTALL.md, "Run the tests")
         run: python3 -m pip install --user --break-system-packages --quiet lxml==5.3.0
 
       - name: Install, exactly as the README says
@@ -46,7 +46,7 @@ jobs:
           docker compose exec -T sco cat /tmp/fefo-after-start.log || true
 
       # The URL and test steps both run after a good install, so one run reports every failure.
-      - name: Every URL in the README and in docs/REFERENCE.md answers
+      - name: Every address in the README and in docs/INSTALL.md answers
         if: always() && steps.install.outcome == 'success'
         run: bash .github/scripts/readme-steps.sh urls
 

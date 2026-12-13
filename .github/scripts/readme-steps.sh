@@ -2,11 +2,12 @@
 # Runs the command blocks of README.md exactly as written, the way a person following it would.
 #
 #   readme-steps.sh install   the "Install" block, in a new empty folder
-#   readme-steps.sh test      the "Run the tests" block, in the folder the install block ended in
-#   readme-steps.sh urls      every URL of the README's "Open" table and of the one in docs/REFERENCE.md must
+#   readme-steps.sh test      the block with the test commands, in the folder the install block ended in
+#   readme-steps.sh urls      every address of the README's table and of the whole list in docs/INSTALL.md must
 #                             answer HTTP 200
 #
-# A block is the README text between <!-- ci:NAME --> and <!-- /ci:NAME -->.
+# A block is the text between <!-- ci:NAME --> and <!-- /ci:NAME -->. The commands (install, test) are read from
+# README.md only.
 # The README's `git clone https://github.com/...` line is served from this checkout (same commit)
 # through git's url.<base>.insteadOf, so the step also works while the repository is private.
 set -euo pipefail
@@ -52,8 +53,9 @@ case "${1:-}" in
       code=$(curl -s -o /dev/null -L -u "$user:$password" -w '%{http_code}' "$url" || true)
       printf '%s %s\n' "$code" "$url"
       [ "$code" = 200 ] || failed=1
-    done < <(section urls "$repo/docs/REFERENCE.md" | grep -o 'http://localhost:[0-9]*[^ |)<>`]*' | sort -u)
-    [ "$count" -gt 0 ] || { echo "no URLs found in the README" >&2; exit 1; }
+    done < <(section urls "$repo/docs/INSTALL.md" | grep -o 'http://localhost:[0-9]*[^ |)<>`]*' | sort -u)
+    echo "$count addresses"
+    [ "$count" -ge 22 ] || { echo "only $count addresses found in README.md and docs/INSTALL.md" >&2; exit 1; }
     exit "$failed"
     ;;
   *)
