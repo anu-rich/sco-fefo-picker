@@ -140,9 +140,10 @@ class FiguresTest(unittest.TestCase):
 
 class LinksTest(unittest.TestCase):
 
-    # Open Exchange shows a copy of the README and puts the address of the repository before every relative link, as plain text, also inside
-    # longer links: a relative link that is a part of another link is therefore written in full.
+    # Open Exchange shows a copy of the README and puts the address of the repository before every relative link, as plain text, wherever
+    # the same words stand: the README has only full links. They are checked here against the files of this copy.
     OURS = 'https://github.com/anu-rich/sco-fefo-picker/blob/main/'
+    RAW = 'https://github.com/anu-rich/sco-fefo-picker/raw/main/'
 
     @staticmethod
     def anchors(text):
@@ -156,6 +157,7 @@ class LinksTest(unittest.TestCase):
         for name in DOCUMENTS:
             text = text_of(name)
             for target in re.findall(r'\]\(([^)\s]+)\)', text) + re.findall(r'src="([^"]+)"', text):
+                target = target.replace(self.RAW, self.OURS)
                 if re.match(r'https?://', target) and not target.startswith(self.OURS):
                     continue
                 with self.subTest(document=name, link=target):
@@ -168,12 +170,10 @@ class LinksTest(unittest.TestCase):
                 checked += 1
         self.assertGreater(checked, 80)
 
-    def test_no_relative_link_is_a_part_of_another_one(self):
-        targets = set(re.findall(r'\]\(([^)\s]+)\)', text_of('README.md')))
-        for target in targets:
-            if not re.match(r'https?://|#', target):
-                with self.subTest(link=target):
-                    self.assertEqual([other for other in targets if target != other and target in other], [], 'write it in full')
+    def test_no_relative_link_in_the_readme(self):
+        for target in re.findall(r'\]\(([^)\s]+)\)', text_of('README.md')):
+            with self.subTest(link=target):
+                self.assertRegex(target, r'^(https?://|#)', 'Open Exchange would put the address before it everywhere in the text: write it in full')
 
 
 class AddressesTest(unittest.TestCase):

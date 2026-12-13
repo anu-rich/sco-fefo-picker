@@ -12,13 +12,13 @@ road and names the lots to refuse. At the shelf it names the lot to take next, a
 [Install](#install) · [Bonus table](#bonus-table) ·
 [![CI](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ci.yml/badge.svg)](https://github.com/anu-rich/sco-fefo-picker/actions/workflows/ci.yml)
 
-![Home page: the units on the shelf that are too old to ship, and four answers: refuse 17 lots at the dock, pull 8 expired lots, ship or promote 2 lots by tomorrow, order Dark Chocolate Santas](docs/home.png)
+![Home page: the units on the shelf that are too old to ship, and four answers: refuse 17 lots at the dock, pull 8 expired lots, ship or promote 2 lots by tomorrow, order Dark Chocolate Santas](https://github.com/anu-rich/sco-fefo-picker/raw/main/docs/home.png)
 
 FEFO means first expired, first out. Sam is CrunchCo's warehouse manager. The pages run on InterSystems Supply Chain Orchestrator
 (SCO): every lot to refuse, pull or save is an open SCO issue with a suggested action.
 
 **This entry was written by AI coding agents (Claude, Anthropic) for the repository owner: the code, the tests, the example data,
-the texts, the pictures and the video.** [How it was built](docs/BUILD-NOTES.md)
+the texts, the pictures and the video.** [How it was built](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/BUILD-NOTES.md)
 
 FEFO Picker goes deep into one of the contest's four tasks, the Next-Expiring Lot API. Sam's whole morning, all four tasks on one
 page, is in the sister entry [Holiday Rush Control Tower](https://github.com/anu-rich/holiday-rush-control-tower).
@@ -47,7 +47,7 @@ Use the [online demo](https://fefo-picker.developer.iris-cloud.app/). The data i
    [interactive documentation](https://fefo-picker.developer.iris-cloud.app/fefo/api/v1/docs) is built from the same contract that
    checks every request.
 
-[The full walk-through](docs/TOUR.md) has more figures and pictures.
+[The full walk-through](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/TOUR.md) has more figures and pictures.
 
 ## Install
 
@@ -84,10 +84,10 @@ python3 -m unittest discover -s tests/py -v
 ```
 <!-- /ci:test -->
 
-The second command compares the answers with [`fefo_oracle.py`](tests/py/fefo_oracle.py) and
-[`ubl_oracle.py`](tests/py/ubl_oracle.py), separate programs that compute them from the raw files.
+The second command compares the answers with [`fefo_oracle.py`](https://github.com/anu-rich/sco-fefo-picker/blob/main/tests/py/fefo_oracle.py) and
+[`ubl_oracle.py`](https://github.com/anu-rich/sco-fefo-picker/blob/main/tests/py/ubl_oracle.py), separate programs that compute them from the raw files.
 
-More: [install, addresses, tests, troubleshooting](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md) · [architecture](docs/ARCHITECTURE.md) ·
+More: [install, addresses, tests, troubleshooting](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md) · [architecture](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/ARCHITECTURE.md) ·
 [reference: API, rules, UBL, licences](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md). Is `scbiAPI.disp` or `SC.Core.Analytics.SAM.samAPI.disp` not in your
 class list? Nothing is missing: they are [SCO's own REST classes](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#scos-own-rest-classes).
 
@@ -97,10 +97,10 @@ The contest's template; + marks a claimed bonus.
 
 | Bonus Title | Proof | Added |
 |---|---|:---:|
-| Build Your Own Dataset | [`data/own/`](https://github.com/anu-rich/sco-fefo-picker/blob/main/data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-own-dataset) | + |
-| Business Intelligence Visualization | [`powerbi/`](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md#what-it-shows) | + |
-| Embedded Python | [`python/fefo_risk.py`](python/fefo_risk.py), run by [`FEFO.Risk.Simulation`](src/FEFO/Risk/Simulation.cls): which lots the demand plan will not use in time | + |
-| Docker Container Usage | [`docker-compose.yml`](docker-compose.yml) and [`Dockerfile`](Dockerfile); commands in [Install](#install), a warehouse task in [Sam's Monday](#sams-monday-in-5-minutes) | + |
+| Build Your Own Dataset | [`data/own/`](https://github.com/anu-rich/sco-fefo-picker/blob/main/data/own): 110 UBL despatch advices with 244 lots and their expiry dates, written by [a generator](https://github.com/anu-rich/sco-fefo-picker/blob/main/data/own/generate_despatch_advices.py) from the contest's shipments on the way; [how it was made](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-own-dataset) | + |
+| Business Intelligence Visualization | [`powerbi/`](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md): an interactive Power BI report on SCO's data, read through SCO's and this entry's REST APIs; [`FEFO Picker.pbix`](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/FEFO%20Picker.pbix) opens with a double click, the data is inside; [what it shows](https://github.com/anu-rich/sco-fefo-picker/blob/main/powerbi/README.md#what-it-shows) | + |
+| Embedded Python | [`python/fefo_risk.py`](https://github.com/anu-rich/sco-fefo-picker/blob/main/python/fefo_risk.py), run by [`FEFO.Risk.Simulation`](https://github.com/anu-rich/sco-fefo-picker/blob/main/src/FEFO/Risk/Simulation.cls): which lots the demand plan will not use in time | + |
+| Docker Container Usage | [`docker-compose.yml`](https://github.com/anu-rich/sco-fefo-picker/blob/main/docker-compose.yml) and [`Dockerfile`](https://github.com/anu-rich/sco-fefo-picker/blob/main/Dockerfile); commands in [Install](#install), a warehouse task in [Sam's Monday](#sams-monday-in-5-minutes) | + |
 | IPM Package Deployment | `zpm "install sco-fefo-picker"`, and how to check it: [IPM](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/INSTALL.md#ipm) | + |
 | Online Demo | https://fefo-picker.developer.iris-cloud.app/ on InterSystems Developer Cloud, no login. Calls that change data are switched off, so every visitor sees the same; the IRIS BI dashboard is shown as a picture | + |
 | Implement an InterSystems Community Idea | [DP-I-165 OASIS UBL integration example](https://ideas.intersystems.com/ideas/DP-I-165), and [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767); how they help Sam: [The community ideas](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#the-community-ideas) | + |
@@ -132,5 +132,5 @@ Total: 26 points (dataset 3, Power BI 3, Embedded Python 3, Docker 2, IPM 2, dem
 
 ## License
 
-MIT, see [LICENSE](https://github.com/anu-rich/sco-fefo-picker/blob/main/LICENSE). The contest dataset keeps its own MIT licence ([`data/contest/LICENSE`](data/contest/LICENSE)).
+MIT, see [LICENSE](https://github.com/anu-rich/sco-fefo-picker/blob/main/LICENSE). The contest dataset keeps its own MIT licence ([`data/contest/LICENSE`](https://github.com/anu-rich/sco-fefo-picker/blob/main/data/contest/LICENSE)).
 Other sources and their licences: [docs/REFERENCE.md](https://github.com/anu-rich/sco-fefo-picker/blob/main/docs/REFERENCE.md#sources-in-full).
